@@ -2,10 +2,12 @@ import { supabase }
 from './supabase'
 import { normalizeProfileFormat } from '../constants/profileEnums'
 
-export async function getFeed(limit = 30, offset = 0) {
+export async function getFeed(limit = 30, offset = 0, filters = {}) {
   const { data, error } = await supabase.rpc('api_get_feed', {
     p_limit: limit,
     p_offset: offset,
+    p_format: filters.format ?? null,
+    p_commitment: filters.commitment ?? null,
   })
   if (error) throw error
   return data ?? []

@@ -1,16 +1,24 @@
-const CANONICAL_FORMATS = ['regular', 'case_review', 'one_time']
+const CANONICAL_FORMATS = ['online', 'offline', 'hybrid', 'any']
 const CANONICAL_URGENCY = ['low', 'medium', 'high']
 
-export const DEFAULT_PROFILE_FORMAT = 'case_review'
+export const DEFAULT_PROFILE_FORMAT = 'any'
 export const DEFAULT_URGENCY = 'medium'
 
 const FORMAT_ALIASES = {
-  regular: 'regular',
-  case_review: 'case_review',
-  one_time: 'one_time',
-  онлайн: 'regular',
-  офлайн: 'case_review',
-  любой: 'one_time',
+  online: 'online',
+  offline: 'offline',
+  hybrid: 'hybrid',
+  any: 'any',
+  // legacy коды из ранних онбордингов
+  regular: 'online',
+  case_review: 'offline',
+  one_time: 'any',
+  // русские лейблы (на случай, если приходят из формы)
+  онлайн: 'online',
+  офлайн: 'offline',
+  любой: 'any',
+  гибридно: 'hybrid',
+  гибрид: 'hybrid',
 }
 
 const URGENCY_ALIASES = {
@@ -30,9 +38,9 @@ function normalizeKey(value) {
 export function formatFromAvailability(availability) {
   const hours = Number(availability ?? 0)
   if (Number.isNaN(hours) || hours <= 0) return null
-  if (hours >= 8) return 'regular'
-  if (hours >= 3) return 'case_review'
-  return 'one_time'
+  if (hours >= 8) return 'online'
+  if (hours >= 3) return 'offline'
+  return 'any'
 }
 
 export function normalizeProfileFormat(value, { fallback = DEFAULT_PROFILE_FORMAT } = {}) {
@@ -56,9 +64,9 @@ export function normalizeUrgency(value, { fallback = DEFAULT_URGENCY } = {}) {
 }
 
 export const PROFILE_FORMAT_OPTIONS = [
-  { value: 'regular', label: 'Онлайн' },
-  { value: 'case_review', label: 'Офлайн' },
-  { value: 'one_time', label: 'Любой' },
+  { value: 'online', label: 'Онлайн' },
+  { value: 'offline', label: 'Офлайн' },
+  { value: 'hybrid', label: 'Гибридно' },
 ]
 
 export const PROFILE_URGENCY_OPTIONS = [
@@ -68,15 +76,17 @@ export const PROFILE_URGENCY_OPTIONS = [
 ]
 
 export const PROFILE_FORMAT_LABELS = {
-  regular: 'Онлайн',
-  case_review: 'Офлайн',
-  one_time: 'Любой',
+  online: 'Онлайн',
+  offline: 'Офлайн',
+  hybrid: 'Гибридно',
+  any: 'Любой',
 }
 
 export const PROFILE_FORMAT_LABELS_SHORT = {
-  regular: 'Онлайн',
-  case_review: 'Офлайн',
-  one_time: 'Любой',
+  online: 'Онлайн',
+  offline: 'Офлайн',
+  hybrid: 'Гибрид',
+  any: 'Любой',
 }
 
 export const URGENCY_LABELS = {
@@ -90,6 +100,25 @@ export function getProfileFormatLabel(value, { short = false, fallback = '—' }
   if (!normalized) return fallback
   return (short ? PROFILE_FORMAT_LABELS_SHORT : PROFILE_FORMAT_LABELS)[normalized] ?? fallback
 }
+
+// ── Feed filters (hard-фильтры в RPC) ──────────────────────────
+// "Любой"/"Любая" = value: null = не передаётся в RPC.
+
+export const FEED_FILTER_FORMAT_OPTIONS = [
+  { value: null, label: 'Все' },
+  { value: 'online', label: 'Онлайн' },
+  { value: 'offline', label: 'Офлайн' },
+  { value: 'hybrid', label: 'Гибридно' },
+]
+
+export const FEED_FILTER_COMMITMENT_OPTIONS = [
+  { value: null, label: 'Любой' },
+  { value: '1 месяц', label: '1 месяц' },
+  { value: '3 месяца', label: '3 месяца' },
+  { value: '6 месяцев', label: '6 месяцев' },
+  { value: '1 год', label: '1 год' },
+  { value: 'Бессрочно', label: 'Бессрочно' },
+]
 
 export function getUrgencyLabel(value, { fallback = '—' } = {}) {
   const normalized = normalizeUrgency(value, { fallback: null })

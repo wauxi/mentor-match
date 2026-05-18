@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Heart, Info, Users, X } from 'lucide-react'
+import { Filter, Heart, Info, Users, X } from 'lucide-react'
 import {
   AnimatePresence,
   motion,
@@ -14,8 +14,13 @@ import { useAuth } from '../context/useAuth'
 import ProfileSheet from '../sections/ProfileSheet'
 import MatchPopup from '../sections/MatchPopup'
 import SwipeCard from '../sections/SwipeCard'
+import FeedFilters, {
+  FEED_FILTER_DEFAULTS,
+  hasActiveFilters,
+} from '../sections/FeedFilters'
 
 const getSwipeCacheKey = (userId) => `swipe_state_${userId}`
+const getFiltersCacheKey = (userId) => `swipe_filters_${userId}`
 
 const readSwipeCache = (userId) => {
   if (!userId) return null
@@ -45,10 +50,32 @@ const writeSwipeCache = (userId, payload) => {
   }
 }
 
+const readFiltersCache = (userId) => {
+  if (!userId) return null
+  try {
+    const raw = sessionStorage.getItem(getFiltersCacheKey(userId))
+    if (!raw) return null
+    const parsed = JSON.parse(raw)
+    return { ...FEED_FILTER_DEFAULTS, ...parsed }
+  } catch {
+    return null
+  }
+}
+
+const writeFiltersCache = (userId, filters) => {
+  if (!userId) return
+  try {
+    sessionStorage.setItem(getFiltersCacheKey(userId), JSON.stringify(filters))
+  } catch {
+    // ignore
+  }
+}
+
 export default function SwipePage() {
   const { user, userRole } = useAuth()
   const navigate = useNavigate()
   const cachedSwipeState = readSwipeCache(user.id)
+  const cachedFilters = readFiltersCache(user.id)
   const [feed, setFeed] = useState(() => cachedSwipeState?.feed ?? [])
   const [index, setIndex] = useState(() => cachedSwipeState?.index ?? 0)
   const [cardKey, setCardKey] = useState(() => cachedSwipeState?.cardKey ?? 0)
@@ -58,6 +85,9 @@ export default function SwipePage() {
   const [matchedName, setMatchedName] = useState('')
   const [showSheet, setShowSheet] = useState(false)
   const [isSwiping, setIsSwiping] = useState(false)
+  const [filters, setFilters] = useState(() => cachedFilters ?? { ...FEED_FILTER_DEFAULTS })
+  const [showFilters, setShowFilters] = useState(false)
+  const myProfileRef = useRef(null)
   const suppressSheetOpenRef = useRef(false)
   const suppressTimerRef = useRef(null)
 
@@ -75,25 +105,40 @@ export default function SwipePage() {
     }
   }, [])
 
-  useEffect(() => {
-    if (cachedSwipeState) return
-    async function load() {
+  const loadFeed = useCallback(
+    async (nextFilters) => {
       setLoading(true)
       setError('')
       try {
         const [myProfile, data] = await Promise.all([
           getMyProfile(user.id),
-          getFeed(30, 0),
+          getFeed(30, 0, nextFilters),
         ])
+        myProfileRef.current = myProfile
         setFeed(rankFeed(myProfile, data))
         setIndex(0)
+        setCardKey((k) => k + 1)
       } catch (err) {
         setError(err.message)
       } finally {
         setLoading(false)
       }
+    },
+    [user.id],
+  )
+
+  useEffect(() => {
+    if (cachedSwipeState) {
+      // myProfile нужен для повторного rankFeed при смене фильтров — подгружаем фоном
+      getMyProfile(user.id)
+        .then((p) => {
+          myProfileRef.current = p
+        })
+        .catch(() => {})
+      return
     }
-    load()
+    loadFeed(filters)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user.id, cachedSwipeState])
 
   useEffect(() => {
@@ -127,18 +172,21 @@ export default function SwipePage() {
       ])
 
       x.set(0)
-      setIndex((i) => i + 1)
       setCardKey((k) => k + 1)
       setIsSwiping(false)
 
-      if (swipeResult.status === 'fulfilled' && swipeResult.value?.is_match) {
-        setMatchedName(snap.name ?? '')
-        setMatchPopup(true)
-      } else if (swipeResult.status === 'rejected') {
+      if (swipeResult.status === 'fulfilled') {
+        setIndex((i) => i + 1)
+        if (swipeResult.value?.is_match) {
+          sessionStorage.removeItem(`matches_state_${user.id}`)
+          setMatchedName(snap.name ?? '')
+          setMatchPopup(true)
+        }
+      } else {
         setError(swipeResult.reason?.message ?? 'Ошибка свайпа')
       }
     },
-    [candidate, isSwiping, suppressSheetOpenFor, x, userRole],
+    [candidate, isSwiping, suppressSheetOpenFor, x, userRole, user.id],
   )
 
   const handleDragEnd = useCallback(
@@ -156,23 +204,19 @@ export default function SwipePage() {
     setShowSheet(true)
   }, [isSwiping])
 
-  const reloadFeed = async () => {
-    setLoading(true)
-    setError('')
-    try {
-      const [myProfile, data] = await Promise.all([
-        getMyProfile(user.id),
-        getFeed(30, 0),
-      ])
-      setFeed(rankFeed(myProfile, data))
-      setIndex(0)
-      setCardKey((k) => k + 1)
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setLoading(false)
-    }
-  }
+  const reloadFeed = () => loadFeed(filters)
+
+  const handleFiltersChange = useCallback(
+    (nextFilters) => {
+      setFilters(nextFilters)
+      writeFiltersCache(user.id, nextFilters)
+      sessionStorage.removeItem(getSwipeCacheKey(user.id))
+      loadFeed(nextFilters)
+    },
+    [user.id, loadFeed],
+  )
+
+  const filtersActive = hasActiveFilters(filters)
 
   return (
     <div className="swipe">
@@ -184,7 +228,27 @@ export default function SwipePage() {
             <div className="swipe__header-count">{remaining} кандидатов</div>
           )}
         </div>
+        <button
+          type="button"
+          className={
+            'swipe__filter-btn' +
+            (showFilters ? ' swipe__filter-btn--active' : '')
+          }
+          onClick={() => setShowFilters((s) => !s)}
+          aria-label="Фильтры"
+        >
+          <Filter size={16} strokeWidth={2} />
+          {filtersActive && !showFilters && <span className="swipe__filter-dot" />}
+        </button>
       </div>
+
+      {showFilters && (
+        <FeedFilters
+          filters={filters}
+          onChange={handleFiltersChange}
+          onClose={() => setShowFilters(false)}
+        />
+      )}
 
       {error && <p className="swipe__error">{error}</p>}
 

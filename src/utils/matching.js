@@ -1,16 +1,37 @@
-import {
-  DEFAULT_PROFILE_FORMAT,
-  formatFromAvailability,
-  getProfileFormatLabel,
-  normalizeProfileFormat,
-} from '../constants/profileEnums'
-
 const WEIGHTS = {
   category: 30,
   tags: 25,
   goal: 20,
-  format: 15,
-  level: 10,
+  level: 15,
+  format: 10,
+}
+
+const FORMAT_LABELS_RU = {
+  online: 'онлайн',
+  offline: 'офлайн',
+  hybrid: 'гибрид',
+  any: 'любой формат',
+}
+
+function normalizeFormat(value) {
+  const v = normalizeText(value)
+  if (!v) return null
+  // legacy → canonical (на случай несинхронных данных)
+  if (v === 'regular') return 'online'
+  if (v === 'case_review') return 'offline'
+  if (v === 'one_time') return 'any'
+  if (['online', 'offline', 'hybrid', 'any'].includes(v)) return v
+  return null
+}
+
+function formatCompatibility(a, b) {
+  const x = normalizeFormat(a)
+  const y = normalizeFormat(b)
+  if (!x || !y) return 0.5
+  if (x === 'any' || y === 'any') return 1
+  if (x === 'hybrid' || y === 'hybrid') return 1
+  if (x === y) return 1
+  return 0
 }
 
 function normalizeText(value) {
@@ -69,17 +90,6 @@ function extractKeywords(goalText) {
     .filter((word) => word.length >= 3)
 }
 
-function getFormatBucket(profile) {
-  const normalized = normalizeProfileFormat(profile?.format, { fallback: null })
-  if (normalized) return normalized
-
-  const byAvailability = formatFromAvailability(profile?.availability)
-  if (byAvailability) return byAvailability
-
-  // Safe default to keep matching deterministic even with legacy/corrupt values.
-  return DEFAULT_PROFILE_FORMAT
-}
-
 function getCategory(profile) {
   return normalizeText(profile?.industry)
 }
@@ -123,13 +133,6 @@ export function scoreCandidate(myProfile, candidate) {
     reasons.push('Кандидат релевантен вашей цели')
   }
 
-  const myFormat = getFormatBucket(myProfile)
-  const candidateFormat = getFormatBucket(candidate)
-  const formatScore = myFormat === candidateFormat ? 1 : 0
-  if (formatScore > 0) {
-    reasons.push(`Подходящий формат: ${getProfileFormatLabel(myFormat, { short: true, fallback: 'Любой' })}`)
-  }
-
   const myLevel = levelToNumber(myProfile?.current_level)
   const candidateLevel = levelToNumber(candidate?.current_level)
   const levelDelta = candidateLevel - myLevel
@@ -147,12 +150,23 @@ export function scoreCandidate(myProfile, candidate) {
     reasons.push('Близкий уровень взаимодействия')
   }
 
+  const formatScore = formatCompatibility(myProfile?.format, candidate?.format)
+  if (formatScore >= 1) {
+    const myFmt = normalizeFormat(myProfile?.format)
+    const candFmt = normalizeFormat(candidate?.format)
+    if (myFmt && candFmt && myFmt === candFmt) {
+      reasons.push(`Совпадает формат: ${FORMAT_LABELS_RU[myFmt]}`)
+    } else if (candFmt) {
+      reasons.push(`Совместимый формат: ${FORMAT_LABELS_RU[candFmt]}`)
+    }
+  }
+
   const rawScore =
     categoryScore * WEIGHTS.category +
     tagScore * WEIGHTS.tags +
     goalScore * WEIGHTS.goal +
-    formatScore * WEIGHTS.format +
-    levelScore * WEIGHTS.level
+    levelScore * WEIGHTS.level +
+    formatScore * WEIGHTS.format
 
   return {
     score: Math.round(Math.min(100, rawScore)),

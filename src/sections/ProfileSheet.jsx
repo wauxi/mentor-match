@@ -101,6 +101,7 @@ export default function ProfileSheet({ profile, onClose, showActions = false, on
                 {ROLE_LABELS[profile.role] ?? profile.role}
                 {profile.industry && ` · ${profile.industry}`}
                 {profile.current_level && ` · ${profile.current_level}`}
+                {profile.format && ` · ${resolveFormatShortLabel(profile.format)}`}
               </p>
             </div>
             {profile.match_score != null && (
@@ -117,7 +118,7 @@ export default function ProfileSheet({ profile, onClose, showActions = false, on
             </div>
           )}
 
-          {(profile.availability || profile.format) && (
+          {(profile.availability || profile.commitment) && (
             <div className="profile-sheet__details-row">
               {profile.availability ? (
                 <div className="profile-sheet__detail tile-glass">
@@ -125,10 +126,10 @@ export default function ProfileSheet({ profile, onClose, showActions = false, on
                   <p className="profile-sheet__detail-value">{profile.availability} ч/нед</p>
                 </div>
               ) : null}
-              {profile.format ? (
+              {profile.commitment ? (
                 <div className="profile-sheet__detail tile-glass">
-                  <p className="profile-sheet__detail-label">Формат</p>
-                  <p className="profile-sheet__detail-value">{resolveFormatShortLabel(profile.format)}</p>
+                  <p className="profile-sheet__detail-label">Срок сотрудничества</p>
+                  <p className="profile-sheet__detail-value">{profile.commitment}</p>
                 </div>
               ) : null}
             </div>

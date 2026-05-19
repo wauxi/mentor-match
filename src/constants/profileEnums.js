@@ -101,9 +101,6 @@ export function getProfileFormatLabel(value, { short = false, fallback = '—' }
   return (short ? PROFILE_FORMAT_LABELS_SHORT : PROFILE_FORMAT_LABELS)[normalized] ?? fallback
 }
 
-// ── Feed filters (hard-фильтры в RPC) ──────────────────────────
-// "Любой"/"Любая" = value: null = не передаётся в RPC.
-
 export const FEED_FILTER_FORMAT_OPTIONS = [
   { value: null, label: 'Все' },
   { value: 'online', label: 'Онлайн' },

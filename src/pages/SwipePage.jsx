@@ -8,7 +8,7 @@ import {
   useTransform,
   animate,
 } from 'framer-motion'
-import { getFeed, getMyProfile, submitSwipe } from '../utils/api'
+import { getFeed, getFeedV2, getMyProfile, submitSwipe } from '../utils/api'
 import { rankFeed } from '../utils/matching'
 import { useAuth } from '../context/useAuth'
 import ProfileSheet from '../sections/ProfileSheet'
@@ -21,6 +21,17 @@ import FeedFilters, {
 
 const getSwipeCacheKey = (userId) => `swipe_state_${userId}`
 const getFiltersCacheKey = (userId) => `swipe_filters_${userId}`
+const getAlgoCacheKey = (userId) => `swipe_algo_${userId}`
+
+const readAlgo = (userId) => {
+  if (!userId) return 'rule'
+  try {
+    const v = sessionStorage.getItem(getAlgoCacheKey(userId))
+    return v === 'ai' ? 'ai' : 'rule'
+  } catch {
+    return 'rule'
+  }
+}
 
 const readSwipeCache = (userId) => {
   if (!userId) return null
@@ -76,6 +87,7 @@ export default function SwipePage() {
   const navigate = useNavigate()
   const cachedSwipeState = readSwipeCache(user.id)
   const cachedFilters = readFiltersCache(user.id)
+  const cachedAlgo = readAlgo(user.id)
   const [feed, setFeed] = useState(() => cachedSwipeState?.feed ?? [])
   const [index, setIndex] = useState(() => cachedSwipeState?.index ?? 0)
   const [cardKey, setCardKey] = useState(() => cachedSwipeState?.cardKey ?? 0)
@@ -87,6 +99,7 @@ export default function SwipePage() {
   const [isSwiping, setIsSwiping] = useState(false)
   const [filters, setFilters] = useState(() => cachedFilters ?? { ...FEED_FILTER_DEFAULTS })
   const [showFilters, setShowFilters] = useState(false)
+  const [algo, setAlgo] = useState(cachedAlgo)
   const myProfileRef = useRef(null)
   const suppressSheetOpenRef = useRef(false)
   const suppressTimerRef = useRef(null)
@@ -106,20 +119,29 @@ export default function SwipePage() {
   }, [])
 
   const loadFeed = useCallback(
-    async (nextFilters) => {
+    async (nextFilters, nextAlgo = 'rule') => {
       setLoading(true)
       setError('')
       try {
+        const fetcher = nextAlgo === 'ai' ? getFeedV2 : getFeed
         const [myProfile, data] = await Promise.all([
           getMyProfile(user.id),
-          getFeed(30, 0, nextFilters),
+          fetcher(30, 0, nextFilters),
         ])
         myProfileRef.current = myProfile
-        setFeed(rankFeed(myProfile, data))
+        const ranked =
+          nextAlgo === 'ai'
+            ? [...data].sort((a, b) => (b.semantic_score ?? 0) - (a.semantic_score ?? 0))
+            : rankFeed(myProfile, data)
+        setFeed(ranked)
         setIndex(0)
         setCardKey((k) => k + 1)
       } catch (err) {
-        setError(err.message)
+        const msg = err?.message?.includes('embedding_missing')
+          ? 'AI-ранжирование недоступно: эмбеддинг профиля не рассчитан. Запустите скрипт scripts/embeddings/compute_embeddings.py.'
+          : err.message
+        setError(msg)
+        setFeed([])
       } finally {
         setLoading(false)
       }
@@ -137,7 +159,7 @@ export default function SwipePage() {
         .catch(() => {})
       return
     }
-    loadFeed(filters)
+    loadFeed(filters, algo)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user.id, cachedSwipeState])
 
@@ -204,16 +226,31 @@ export default function SwipePage() {
     setShowSheet(true)
   }, [isSwiping])
 
-  const reloadFeed = () => loadFeed(filters)
+  const reloadFeed = () => loadFeed(filters, algo)
 
   const handleFiltersChange = useCallback(
     (nextFilters) => {
       setFilters(nextFilters)
       writeFiltersCache(user.id, nextFilters)
       sessionStorage.removeItem(getSwipeCacheKey(user.id))
-      loadFeed(nextFilters)
+      loadFeed(nextFilters, algo)
     },
-    [user.id, loadFeed],
+    [user.id, loadFeed, algo],
+  )
+
+  const handleAlgoChange = useCallback(
+    (nextAlgo) => {
+      if (nextAlgo === algo) return
+      setAlgo(nextAlgo)
+      try {
+        sessionStorage.setItem(getAlgoCacheKey(user.id), nextAlgo)
+      } catch {
+        // ignore
+      }
+      sessionStorage.removeItem(getSwipeCacheKey(user.id))
+      loadFeed(filters, nextAlgo)
+    },
+    [algo, user.id, filters, loadFeed],
   )
 
   const filtersActive = hasActiveFilters(filters)
@@ -228,18 +265,40 @@ export default function SwipePage() {
             <div className="swipe__header-count">{remaining} кандидатов</div>
           )}
         </div>
-        <button
-          type="button"
-          className={
-            'swipe__filter-btn' +
-            (showFilters ? ' swipe__filter-btn--active' : '')
-          }
-          onClick={() => setShowFilters((s) => !s)}
-          aria-label="Фильтры"
-        >
-          <Filter size={16} strokeWidth={2} />
-          {filtersActive && !showFilters && <span className="swipe__filter-dot" />}
-        </button>
+        <div className="swipe__header-actions">
+          <div className="swipe__algo" role="tablist" aria-label="Алгоритм">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={algo === 'rule'}
+              className={'swipe__algo-chip' + (algo === 'rule' ? ' swipe__algo-chip--active' : '')}
+              onClick={() => handleAlgoChange('rule')}
+            >
+              Классический
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={algo === 'ai'}
+              className={'swipe__algo-chip' + (algo === 'ai' ? ' swipe__algo-chip--active' : '')}
+              onClick={() => handleAlgoChange('ai')}
+            >
+              AI
+            </button>
+          </div>
+          <button
+            type="button"
+            className={
+              'swipe__filter-btn' +
+              (showFilters ? ' swipe__filter-btn--active' : '')
+            }
+            onClick={() => setShowFilters((s) => !s)}
+            aria-label="Фильтры"
+          >
+            <Filter size={16} strokeWidth={2} />
+            {filtersActive && !showFilters && <span className="swipe__filter-dot" />}
+          </button>
+        </div>
       </div>
 
       {showFilters && (

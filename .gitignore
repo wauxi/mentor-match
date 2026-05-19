@@ -23,5 +23,16 @@ yarn-debug.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-# claude (если реально не нужен в репо)
+# claude
 .claude/
+
+# python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# embeddings artifacts (regenerable)
+scripts/embeddings/judge_cache.json
+scripts/embeddings/metrics.csv

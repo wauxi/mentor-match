@@ -13,6 +13,17 @@ export async function getFeed(limit = 30, offset = 0, filters = {}) {
   return data ?? []
 }
 
+export async function getFeedV2(limit = 30, offset = 0, filters = {}) {
+  const { data, error } = await supabase.rpc('api_get_feed_v2', {
+    p_limit: limit,
+    p_offset: offset,
+    p_format: filters.format ?? null,
+    p_commitment: filters.commitment ?? null,
+  })
+  if (error) throw error
+  return data ?? []
+}
+
 export async function submitSwipe(candidateId, direction) {
   const { data, error } = await supabase.rpc('api_submit_swipe', {
     p_to_user_id: candidateId,

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Filter, Heart, Info, Users, X } from 'lucide-react'
 import {
@@ -103,6 +103,15 @@ export default function SwipePage() {
   const myProfileRef = useRef(null)
   const suppressSheetOpenRef = useRef(false)
   const suppressTimerRef = useRef(null)
+  const ruleChipRef = useRef(null)
+  const aiChipRef = useRef(null)
+  const [algoThumb, setAlgoThumb] = useState({ left: 0, width: 0 })
+
+  useLayoutEffect(() => {
+    const el = algo === 'ai' ? aiChipRef.current : ruleChipRef.current
+    if (!el) return
+    setAlgoThumb({ left: el.offsetLeft, width: el.offsetWidth })
+  }, [algo])
 
   const suppressSheetOpenFor = useCallback((ms) => {
     suppressSheetOpenRef.current = true
@@ -267,7 +276,13 @@ export default function SwipePage() {
         </div>
         <div className="swipe__header-actions">
           <div className="swipe__algo" role="tablist" aria-label="Алгоритм">
+            <span
+              className="swipe__algo-thumb"
+              aria-hidden="true"
+              style={{ transform: `translateX(${algoThumb.left}px)`, width: algoThumb.width }}
+            />
             <button
+              ref={ruleChipRef}
               type="button"
               role="tab"
               aria-selected={algo === 'rule'}
@@ -277,6 +292,7 @@ export default function SwipePage() {
               Классический
             </button>
             <button
+              ref={aiChipRef}
               type="button"
               role="tab"
               aria-selected={algo === 'ai'}

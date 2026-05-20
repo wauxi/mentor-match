@@ -59,7 +59,7 @@ export function AuthProvider({ children }) {
   const loadProfile = useCallback(async (userId, throwOnError = false) => {
     let timerId
     const timeout = new Promise((_, reject) => {
-      timerId = setTimeout(() => reject(new Error('Profile load timeout')), 8000)
+      timerId = setTimeout(() => reject(new Error('Profile load timeout')), 20000)
     })
 
     try {

@@ -29,7 +29,7 @@ from openai import OpenAI
 from supabase import create_client
 
 ROOT = Path(__file__).resolve().parents[2]
-load_dotenv(ROOT / ".env.local", encoding="utf-8")
+load_dotenv(ROOT / ".env.local", encoding="utf-8", override=True)
 
 
 def _clean(name: str) -> str:
@@ -91,15 +91,28 @@ def jaccard(a, b):
     return inter / union if union else 0.0
 
 
+def _normalize_format(v):
+    v = norm(v)
+    if not v:
+        return None
+    if v == "regular": return "online"
+    if v == "case_review": return "offline"
+    if v == "one_time": return "any"
+    if v in {"online", "offline", "hybrid", "any"}:
+        return v
+    return None
+
+
 def format_compat(a, b):
-    a, b = norm(a) or None, norm(b) or None
-    if a in {"regular"}: a = "online"
-    if b in {"regular"}: b = "online"
-    if not a or not b:
+    x = _normalize_format(a)
+    y = _normalize_format(b)
+    if not x or not y:
         return 0.5
-    if a == "any" or b == "any" or a == "hybrid" or b == "hybrid":
+    if x == "any" or y == "any":
         return 1.0
-    return 1.0 if a == b else 0.0
+    if x == "hybrid" or y == "hybrid":
+        return 1.0
+    return 1.0 if x == y else 0.0
 
 
 def goal_text(p):
@@ -145,7 +158,7 @@ def rule_score(me, cand):
            + goal_score * WEIGHTS["goal"]
            + level_score * WEIGHTS["level"]
            + fmt_score * WEIGHTS["format"])
-    return min(100.0, raw), same_cat
+    return round(min(100.0, raw)), same_cat
 
 
 def rule_rank(me, candidates):
@@ -257,7 +270,8 @@ def judge(client, me, cand, cache):
         c_tags=", ".join(to_list(cand.get("tags"))) or "—",
     )
 
-    for attempt in range(3):
+    max_attempts = 6
+    for attempt in range(max_attempts):
         try:
             resp = client.chat.completions.create(
                 model=JUDGE_MODEL,
@@ -274,13 +288,14 @@ def judge(client, me, cand, cache):
             save_cache(cache)
             return result
         except Exception as e:
-            print(f"  ! judge attempt {attempt+1} failed for {key}: {e}")
-            time.sleep(4)
-    # give up — mark as irrelevant to be safe
-    result = {"relevant": 0, "reason": "judge_failed"}
-    cache[key] = result
-    save_cache(cache)
-    return result
+            msg = str(e)
+            is_429 = "Too many" in msg or "429" in msg or "rate" in msg.lower()
+            backoff = 30 if is_429 else 4
+            backoff *= (attempt + 1)
+            print(f"  ! judge attempt {attempt+1}/{max_attempts} failed for {key}: {e[:120] if isinstance(e, str) else msg[:120]}  → sleep {backoff}s")
+            time.sleep(backoff)
+    # give up — DO NOT cache failure (we want to retry next run)
+    return {"relevant": 0, "reason": "judge_failed"}
 
 
 # ──────────────────────── Metrics ────────────────────────

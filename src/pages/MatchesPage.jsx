@@ -61,7 +61,7 @@ function MatchAvatar({ profile, name, size = 'lg' }) {
 export default function MatchesPage() {
   const { user } = useAuth()
   const rawCached = readMatchesCache(user.id)
-  const cachedMatches = rawCached?.some((m) => !m.profile) ? null : rawCached
+  const cachedMatches = rawCached ? rawCached.filter((m) => m.profile) : null
   const [matches, setMatches] = useState(() => cachedMatches ?? [])
   const [loading, setLoading] = useState(() => !cachedMatches)
   const [error, setError] = useState('')

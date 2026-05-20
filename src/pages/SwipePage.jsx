@@ -103,6 +103,7 @@ export default function SwipePage() {
   const myProfileRef = useRef(null)
   const suppressSheetOpenRef = useRef(false)
   const suppressTimerRef = useRef(null)
+  const loadFeedTokenRef = useRef(0)
   const ruleChipRef = useRef(null)
   const aiChipRef = useRef(null)
   const [algoThumb, setAlgoThumb] = useState({ left: 0, width: 0 })
@@ -129,14 +130,17 @@ export default function SwipePage() {
 
   const loadFeed = useCallback(
     async (nextFilters, nextAlgo = 'rule') => {
+      const token = ++loadFeedTokenRef.current
+      const requestUserId = user.id
       setLoading(true)
       setError('')
       try {
         const fetcher = nextAlgo === 'ai' ? getFeedV2 : getFeed
         const [myProfile, data] = await Promise.all([
-          getMyProfile(user.id),
+          getMyProfile(requestUserId),
           fetcher(30, 0, nextFilters),
         ])
+        if (token !== loadFeedTokenRef.current) return
         myProfileRef.current = myProfile
         const ranked =
           nextAlgo === 'ai'
@@ -146,13 +150,14 @@ export default function SwipePage() {
         setIndex(0)
         setCardKey((k) => k + 1)
       } catch (err) {
+        if (token !== loadFeedTokenRef.current) return
         const msg = err?.message?.includes('embedding_missing')
           ? 'AI-ранжирование недоступно: эмбеддинг профиля не рассчитан. Запустите скрипт scripts/embeddings/compute_embeddings.py.'
           : err.message
         setError(msg)
         setFeed([])
       } finally {
-        setLoading(false)
+        if (token === loadFeedTokenRef.current) setLoading(false)
       }
     },
     [user.id],

@@ -1,6 +1,7 @@
 import { createContext, useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from '../utils/supabase'
 import { getMyProfile } from '../utils/api'
+import { DEMO_USER, enterDemoMode, isDemoMode, leaveDemoMode } from '../utils/demoMode'
 
 // eslint-disable-next-line react-refresh/only-export-components
 export const AuthContext = createContext(null)
@@ -39,6 +40,7 @@ const writeCachedProfileState = (userId, profileExists, onboardingCompleted, rol
 }
 
 export function AuthProvider({ children }) {
+  const [isDemo, setIsDemo] = useState(isDemoMode)
   const [session, setSession] = useState(null)
   const [authLoading, setAuthLoading] = useState(true)
   const [profileLoading, setProfileLoading] = useState(false)
@@ -94,16 +96,34 @@ export function AuthProvider({ children }) {
     (email, password) => supabase.auth.signUp({ email, password }),
     []
   )
-  const signOut = useCallback(() => supabase.auth.signOut(), [])
+  const startDemo = useCallback(() => {
+    if (!enterDemoMode()) return
+    setUserRole(null)
+    setIsDemo(true)
+  }, [])
+
+  const signOut = useCallback(async () => {
+    if (!isDemo) return supabase.auth.signOut()
+    leaveDemoMode()
+    setUserRole(null)
+    setIsDemo(false)
+  }, [isDemo])
 
   const refreshProfile = useCallback(async () => {
+    if (isDemo) {
+      const profile = await getMyProfile(DEMO_USER.id)
+      setUserRole(profile.role)
+      return
+    }
     const userId = session?.user?.id
     if (!userId) return
     setProfileLoading(true)
     await loadProfile(userId, true)
-  }, [session, loadProfile])
+  }, [isDemo, session, loadProfile])
 
   useEffect(() => {
+    // В демо не обращаемся к Supabase, даже если в браузере есть сохранённый вход
+    if (isDemo) return
     let mounted = true
 
     async function bootstrap() {
@@ -148,12 +168,14 @@ export function AuthProvider({ children }) {
       mounted = false
       subscription.subscription.unsubscribe()
     }
-  }, [loadProfile, hydrateProfileStateFromCache])
+  }, [isDemo, loadProfile, hydrateProfileStateFromCache])
 
   const value = useMemo(() => {
-    const user = session?.user ?? null
-    const loading = authLoading || profileLoading
-    const profileComplete = !user
+    const user = isDemo ? DEMO_USER : (session?.user ?? null)
+    const loading = !isDemo && (authLoading || profileLoading)
+    const profileComplete = isDemo
+      ? true
+      : !user
       ? null
       : profileLoading
         ? null
@@ -165,12 +187,14 @@ export function AuthProvider({ children }) {
       loading,
       profileComplete,
       userRole,
+      isDemo,
+      startDemo,
       refreshProfile,
       signIn,
       signUp,
       signOut,
     }
-  }, [authLoading, profileLoading, session, profileExists, onboardingCompleted, userRole, refreshProfile, signIn, signUp, signOut])
+  }, [authLoading, profileLoading, session, profileExists, onboardingCompleted, userRole, isDemo, startDemo, refreshProfile, signIn, signUp, signOut])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

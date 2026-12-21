@@ -7,7 +7,7 @@ import { useTheme } from '../context/useTheme'
 
 export default function SettingsPage() {
   const navigate = useNavigate()
-  const { signOut } = useAuth()
+  const { signOut, isDemo } = useAuth()
   const { isDark, toggleTheme } = useTheme()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -34,9 +34,7 @@ export default function SettingsPage() {
       const message = deleteError?.message ?? 'Ошибка удаления аккаунта'
 
       if (message.includes('Failed to send a request to the Edge Function')) {
-        setError(
-          'Edge Function не отвечает. Убедитесь, что delete-my-account задеплоена в Supabase.',
-        )
+        setError('Не получилось удалить аккаунт. Попробуйте позже.')
       } else {
         setError(message)
       }
@@ -103,10 +101,10 @@ export default function SettingsPage() {
               <span className="settings-item__icon settings-item__icon--logout">
                 <LogOut size={16} strokeWidth={2.2} />
               </span>
-              <span className="settings-item__label">Выйти из аккаунта</span>
+              <span className="settings-item__label">{isDemo ? 'Выйти из демо' : 'Выйти из аккаунта'}</span>
             </button>
 
-            <button
+            {!isDemo && <button
               type="button"
               className="settings-item"
               onClick={onDeleteAccount}
@@ -118,7 +116,7 @@ export default function SettingsPage() {
               <span className="settings-item__label settings-item__label--danger">
                 {loading ? 'Удаляем…' : 'Удалить аккаунт'}
               </span>
-            </button>
+            </button>}
           </div>
           {error && <p className="settings-page__error">{error}</p>}
         </div>

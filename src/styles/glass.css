@@ -60,10 +60,9 @@
 }
 
 
+/* Непрозрачный фон: на тёмном низу карточки полупрозрачное меню становилось серым */
 .bottom-nav-glass {
-  background: rgba(255, 255, 255, 0.7);
-  backdrop-filter: blur(28px) saturate(180%);
-  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  background: #e2e6f7;
   border: 1px solid rgba(180, 200, 255, 0.55);
   box-shadow:
     0 -2px 20px rgba(80, 110, 200, 0.1),

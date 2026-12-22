@@ -188,3 +188,6 @@
 .profile-view__status--error {
   color: var(--error);
 }
+[data-theme="dark"] .profile-view__avatar {
+  background: rgba(255, 255, 255, 0.16);
+}

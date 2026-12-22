@@ -28,9 +28,14 @@
 .swipe__header-count {
   font-size: 11px;
   color: var(--text);
-  opacity: 0.65;
+  opacity: 0.8;
   margin: 1px 0 0;
   font-weight: 600;
+}
+/* The card behind the header is light in both themes */
+[data-theme="dark"] .swipe__header,
+[data-theme="dark"] .feed-filters__panel {
+  background: rgba(28, 32, 44, 0.72);
 }
 
 .swipe__card-layer {
@@ -97,8 +102,8 @@
   bottom: 0;
   left: 0;
   right: 0;
-  background: linear-gradient(to top, rgba(24, 29, 42, 0.95) 0%, rgba(24, 29, 42, 0.6) 45%, transparent 100%);
-  padding: 80px 22px 180px;
+  background: linear-gradient(to top, rgba(24, 29, 42, 0.95) 0%, rgba(24, 29, 42, 0.8) 50%, rgba(24, 29, 42, 0.64) 68%, transparent 100%);
+  padding: 120px 22px 180px;
   pointer-events: none;
 }
 .swipe-card__meta-row {
@@ -118,11 +123,11 @@
 }
 .swipe-card__role {
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.75);
+  color: rgba(255, 255, 255, 0.88);
   margin-top: 3px;
 }
 .swipe-card__score {
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.12);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   border-radius: 12px;
@@ -139,7 +144,7 @@
   overflow: hidden;
 }
 .swipe-card__tag {
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.12);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   border-radius: 20px;
@@ -192,6 +197,9 @@
 .swipe__action--info {
   width: 48px;
   height: 48px;
+  color: #3a404d;
+}
+[data-theme="dark"] .swipe__action--info {
   color: var(--muted);
 }
 .swipe__action--like {

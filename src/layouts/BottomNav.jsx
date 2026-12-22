@@ -1,14 +1,17 @@
 import { NavLink } from 'react-router-dom'
 import { Heart, Layers, Settings, User } from 'lucide-react'
+import { useLanguage } from '../context/useLanguage'
 
 const TABS = [
-  { to: '/swipe', label: 'Лента', icon: Layers, fillOnActive: false },
-  { to: '/matches', label: 'Мэтчи', icon: Heart, fillOnActive: true },
-  { to: '/profile/me', label: 'Профиль', icon: User, fillOnActive: true },
-  { to: '/settings', label: 'Настройки', icon: Settings, fillOnActive: false },
+  { to: '/swipe', label: 'nav.feed', icon: Layers, fillOnActive: false },
+  { to: '/matches', label: 'nav.matches', icon: Heart, fillOnActive: true },
+  { to: '/profile/me', label: 'nav.profile', icon: User, fillOnActive: true },
+  { to: '/settings', label: 'nav.settings', icon: Settings, fillOnActive: false },
 ]
 
 export default function BottomNav() {
+  const { t } = useLanguage()
+
   return (
     <nav className="bottom-nav bottom-nav-glass">
       {TABS.map(({ to, label, icon: Icon, fillOnActive }) => (
@@ -27,7 +30,7 @@ export default function BottomNav() {
                 strokeWidth={isActive ? 2 : 1.8}
                 fill={isActive && fillOnActive ? 'currentColor' : 'none'}
               />
-              <span className="bottom-nav__label">{label}</span>
+              <span className="bottom-nav__label">{t(label)}</span>
             </>
           )}
         </NavLink>

@@ -1,9 +1,5 @@
 import {
-  PROFILE_FORMAT_LABELS,
-  PROFILE_FORMAT_LABELS_SHORT,
-  URGENCY_LABELS as CONTRACT_URGENCY_LABELS,
-  getProfileFormatLabel,
-  getUrgencyLabel,
+  COMMITMENT_OPTIONS,
   normalizeProfileFormat,
   normalizeUrgency,
 } from '../constants/profileEnums'
@@ -38,49 +34,42 @@ export function normalizeAvatarUrl(avatarUrl) {
   return null
 }
 
-export const ROLE_LABELS = {
-  mentor: 'Наставник',
-  mentee: 'Наставляемый',
+// Подписи к значениям из базы. t — функция перевода из useLanguage.
+
+export function roleLabel(t, role) {
+  return role === 'mentor' || role === 'mentee' ? t(`role.${role}`) : (role ?? '')
 }
 
-export const ROLE_COPY = {
-  mentor: {
-    goalLabel: 'Чем помогаю',
-    goalPlaceholder: 'Опишите свою экспертизу и направление работы',
-    requestLabel: 'Кого ищу',
-    requestPlaceholder: 'Опишите, с кем хотите работать',
-  },
-  mentee: {
-    goalLabel: 'Ваша цель',
-    goalPlaceholder: 'Чего хотите достичь?',
-    requestLabel: 'Запрос к наставнику',
-    requestPlaceholder: 'С чем нужна помощь?',
-  },
+// У наставника и наставляемого разные подписи к одним и тем же полям
+export function copyRole(role) {
+  return role === 'mentor' ? 'mentor' : 'mentee'
 }
 
-export const FORMAT_LABELS = PROFILE_FORMAT_LABELS
-export const FORMAT_LABELS_SHORT = PROFILE_FORMAT_LABELS_SHORT
-export const URGENCY_LABELS = CONTRACT_URGENCY_LABELS
-
-export function resolveFormatLabel(value) {
-  return getProfileFormatLabel(value, { fallback: String(value ?? '—') })
+export function formatLabel(t, value) {
+  const format = normalizeProfileFormat(value, { fallback: null })
+  return format ? t(`format.${format}`) : String(value ?? '—')
 }
 
-export function resolveFormatShortLabel(value) {
-  return getProfileFormatLabel(value, {
-    short: true,
-    fallback: String(value ?? '—'),
-  })
+export function urgencyLabel(t, value) {
+  const urgency = normalizeUrgency(value, { fallback: null })
+  return urgency ? t(`urgency.${urgency}`) : String(value ?? '—')
 }
 
-export function resolveUrgencyLabel(value) {
-  return getUrgencyLabel(value, { fallback: String(value ?? '—') })
+export function commitmentLabel(t, value) {
+  const option = COMMITMENT_OPTIONS.find((o) => o.value === value)
+  return option ? t(option.label) : value
 }
 
-export function normalizeFormatValue(value, fallback = null) {
-  return normalizeProfileFormat(value, { fallback })
+export function industryLabel(t, value) {
+  return value === 'Другое' ? t('industry.other') : value
 }
 
-export function normalizeUrgencyValue(value, fallback = null) {
-  return normalizeUrgency(value, { fallback })
+// Причина подбора: { key, params } из matching.js
+export function reasonLabel(t, reason) {
+  // Лента, сохранённая во вкладке до появления переводов, хранит готовый текст
+  if (typeof reason === 'string') return reason
+  const { key, params = {} } = reason
+  if (key === 'reason.industry') return t(key, { value: industryLabel(t, params.value) })
+  if (key.startsWith('reason.format')) return t(key, { value: formatLabel(t, params.value) })
+  return t(key, params)
 }

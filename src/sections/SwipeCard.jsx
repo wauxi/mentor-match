@@ -1,11 +1,13 @@
 import { useState } from 'react'
-import { getInitials, getProfileColor, ROLE_LABELS } from '../utils/ui'
+import { useLanguage } from '../context/useLanguage'
+import { getInitials, getProfileColor, industryLabel, roleLabel } from '../utils/ui'
 
 /**
  * Static card content (bloom variant).
  * The drag wrapper is mounted by SwipePage.
  */
 export default function SwipeCard({ candidate }) {
+  const { t } = useLanguage()
   const [avatarFailed, setAvatarFailed] = useState(false)
   const initials = getInitials(candidate.name)
   const showAvatarImage = candidate.avatar_url && !avatarFailed
@@ -32,10 +34,10 @@ export default function SwipeCard({ candidate }) {
       <div className="swipe-card__overlay">
         <div className="swipe-card__meta-row">
           <div style={{ minWidth: 0 }}>
-            <div className="swipe-card__name">{candidate.name ?? 'Без имени'}</div>
+            <div className="swipe-card__name">{candidate.name ?? t('common.noName')}</div>
             <div className="swipe-card__role">
-              {ROLE_LABELS[candidate.role] ?? candidate.role}
-              {candidate.industry && ` · ${candidate.industry}`}
+              {roleLabel(t, candidate.role)}
+              {candidate.industry && ` · ${industryLabel(t, candidate.industry)}`}
               {candidate.current_level && ` · ${candidate.current_level}`}
             </div>
           </div>
@@ -45,8 +47,8 @@ export default function SwipeCard({ candidate }) {
         </div>
         {candidate.tags?.length > 0 && (
           <div className="swipe-card__tags">
-            {candidate.tags.slice(0, 3).map((t) => (
-              <span key={t} className="swipe-card__tag">{t}</span>
+            {candidate.tags.slice(0, 3).map((tag) => (
+              <span key={tag} className="swipe-card__tag">{tag}</span>
             ))}
           </div>
         )}

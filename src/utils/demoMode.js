@@ -20,6 +20,17 @@ function clearDemoStorage() {
   }
 }
 
+// Сохранённые страницами данные демо, без хода самого демо (свайпы, мэтчи, анкета)
+export function clearDemoPageCache() {
+  try {
+    for (const name of ['swipe_state', 'matches_state', 'my_profile_state']) {
+      sessionStorage.removeItem(`${name}_${DEMO_USER.id}`)
+    }
+  } catch {
+    // ignore
+  }
+}
+
 export function enterDemoMode() {
   try {
     clearDemoStorage()

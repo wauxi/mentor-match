@@ -101,14 +101,14 @@ export async function getMyMatches(userId) {
 }
 
 export async function deleteMyAccount() {
-  if (isDemoMode()) throw new Error('В демо нет аккаунта, удалять нечего.')
+  if (isDemoMode()) throw new Error('demo_has_no_account')
 
   const {
     data: { session },
   } = await supabase.auth.getSession()
 
   if (!session?.access_token) {
-    throw new Error('Сессия истекла. Войдите заново и повторите удаление аккаунта.')
+    throw new Error('session_expired')
   }
 
   const { data, error } = await supabase.functions.invoke('delete-my-account', {

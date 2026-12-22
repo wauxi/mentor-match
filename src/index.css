@@ -11,6 +11,7 @@
 /* Layout */
 @import "./styles/bottom-nav.css";
 @import "./styles/demo-bar.css";
+@import "./styles/lang-switch.css";
 
 /* Pages */
 @import "./styles/swipe.css";

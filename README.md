@@ -1,286 +1,109 @@
 # MentorMatch
 
-Web-приложение для подбора пар «наставник — наставляемый» через swipe-интерфейс с персонализированным ранжированием.
+A mobile app prototype that helps people find a mentor. Fill in a short profile, swipe through candidates and see why each one was suggested. If the interest is mutual, it's a match.
 
-**[Открыть приложение](https://mentormatch-livid.vercel.app)** — на экране входа есть кнопка «Посмотреть демо»: регистрация не нужна, профили вымышленные.
+**[Try the demo](https://mentormatch-livid.vercel.app/demo)**: no sign-up, all profiles are fictional. The app is available in English and Russian.
 
-| Лента | Почему этот кандидат | Мэтчи |
+| Feed | Why this candidate | Matches |
 |---|---|---|
-| ![Лента кандидатов](docs/screenshots/feed.png) | ![Подробный профиль с причинами подбора](docs/screenshots/reasons.png) | ![Список мэтчей](docs/screenshots/matches.png) |
+| ![Candidate feed](docs/screenshots/feed.png) | ![Candidate profile with the reasons for the match](docs/screenshots/reasons.png) | ![List of matches](docs/screenshots/matches.png) |
 
-## Обзор
+## About the project
 
-MentorMatch — mobile-first MVP, реализованный в рамках дипломной работы. Пользователи заполняют профиль (роль, отрасль, навыки, цели), просматривают кандидатов противоположной роли в ленте-свайпере и при взаимном лайке получают мэтч. Ранжирование выполняется двумя алгоритмами: классическим правило-ориентированным скорингом и AI-режимом на семантических эмбеддингах с асимметричным матчингом intent ↔ expertise.
+This is a diploma project. The main idea is that a suggestion should be easy to understand, so every candidate profile has a "Why this candidate" block that lists the reasons.
 
-## Функциональность
+Matching works in two modes, and the user can switch between them in the feed:
 
-- **Демо без регистрации** (`/demo`): вымышленные профили, данные хранятся только во вкладке браузера, запросов к базе нет. AI-режим в демо недоступен
-- Email/password авторизация (вход и регистрация на одной странице)
-- 3-шаговый онбординг с сохранением черновика в localStorage
-- Загрузка аватара в Supabase Storage
-- Лента кандидатов: hard-фильтры (формат, срок) в RPC, клиентское ранжирование
-- **Тумблер «Классический / AI»** в шапке ленты — переключение алгоритма ранжирования без перезагрузки
-- **AI-ранжирование** через pgvector + асимметричный cosine similarity (intent ↔ expertise эмбеддинги, модель `multilingual-e5-small` 384 dim)
-- Swipe-жесты + кнопки like/pass
-- Атомарное создание мэтча при взаимном like (SECURITY DEFINER RPC)
-- Bottom sheet с детальным профилем кандидата в ленте
-- Попап «Это мэтч!» при взаимном лайке
-- Список мэтчей с переходом на профиль
-- Просмотр своего профиля (`/profile/me`)
-- Редактирование профиля через онбординг (повторный вход)
-- Настройки: тёмная тема, выход из аккаунта, удаление аккаунта
-- Удаление аккаунта через Supabase Edge Function (JWT-верификация + admin API)
+- **Classic** compares industry, skills, goal, level and meeting format.
+- **AI** compares meaning: what one person is looking for and what the other can help with.
 
-## Что не входит в MVP
+## What you can do in the app
 
-- Чат и обмен сообщениями
-- Push-уведомления
-- Подписки и платежи
-- Административная панель
-- Локализация интерфейса (только русский UI; AI-модель multilingual работает на любых языках профилей)
-- Behavioral-сигналы (LightFM на свайпах) — на roadmap после защиты
+- Fill in a three-step profile. The draft is saved, and errors scroll into view
+- Swipe through candidates or use the buttons, and filter them by format and duration
+- Open a candidate's full profile and see the reasons for the suggestion
+- Get a match when the interest is mutual, and find it in the list of matches
+- Edit your profile, switch the language (English or Russian) or the dark theme, delete your account
 
-## Технологический стек
+The demo keeps its data in the browser tab and sends nothing to the database. AI mode is not available in the demo, because it needs the real database.
 
-| Слой | Технология |
+## Known limitations
+
+- There is no chat: people see each other's profiles after a match and talk elsewhere
+- The feed loads up to 30 profiles at a time
+- After a profile is edited, its AI data is outdated until a script is run by hand
+- A profile without AI data can only use classic matching. The app explains this and offers to switch
+- Real users' profiles are shown in the language they were written in
+- There are no automated tests
+- The database schema is not in this repository yet
+
+## How it works
+
+| Part | Technology |
 |---|---|
-| Frontend | React 19 + Vite |
-| Анимации / Swipe | Framer Motion |
-| Стили | Tailwind CSS + CSS variables |
-| Backend-as-a-Service | Supabase (Auth, PostgreSQL, Storage, RPC, pgvector) |
-| Edge Function | Deno (Supabase Functions) |
-| Эмбеддинги | `intfloat/multilingual-e5-small` (sentence-transformers, 384 dim) |
-| LLM-as-a-judge | GitHub Models — `openai/gpt-4o-mini` (бесплатно) |
-| Хостинг | Vercel (frontend) |
+| Interface | React 19, Vite, Tailwind CSS, Framer Motion |
+| Accounts, database, files | Supabase (Auth, PostgreSQL with pgvector, Storage) |
+| Account deletion | Supabase Edge Function |
+| AI matching | `intfloat/multilingual-e5-small` |
+| Hosting | Vercel |
 
-## Архитектура
+### Classic matching
 
-```
-Browser
-  └── React App (Vite)
-        ├── AuthContext (auth session + profile gate)
-        ├── PrivateRoute / ProfileRoute (route guards)
-        ├── Pages: Login, Onboarding, Swipe, Matches, Profile, Settings
-        ├── UI-тумблер «Классический / AI» в шапке ленты
-        └── utils/api.js (все Supabase вызовы; в демо — utils/demoApi.js)
-              ├── RPC: api_get_feed, api_get_feed_v2, api_submit_swipe, api_get_profile
-              └── Storage: avatars bucket
+A weighted score out of 100, calculated in [`src/utils/matching.js`](src/utils/matching.js):
 
-Supabase
-  ├── Auth (email/password, JWT)
-  ├── PostgreSQL + pgvector
-  │     ├── profiles (role, industry, tags, format, commitment,
-  │     │            intent_embedding vector(384), expertise_embedding vector(384))
-  │     ├── swipes   (from_user_id, to_user_id, direction)
-  │     └── matches  (user1_id, user2_id) — unique pair index
-  ├── HNSW индексы на cosine для обоих эмбеддингов
-  ├── RLS policies (profiles/swipes/matches)
-  └── Edge Function: delete-my-account
-
-Offline pipeline (scripts/embeddings)
-  ├── compute_embeddings.py — пересчёт intent_embedding и expertise_embedding
-  └── evaluate.py — Precision@5 / NDCG@5 / Hit@1 через LLM-as-a-judge
-```
-
-### Алгоритмы ранжирования
-
-**1. Классический (`src/utils/matching.js`)** — взвешенная сумма по 5 параметрам:
-
-| Параметр | Вес |
+| What is compared | Weight |
 |---|---|
-| Совпадение отрасли | 30 |
-| Jaccard similarity тегов | 25 |
-| Релевантность цели (keyword matching) | 20 |
-| Близость уровня | 15 |
-| Совместимость формата | 10 |
+| Same industry | 30 |
+| Shared skills | 25 |
+| Keywords from the user's goal | 20 |
+| Difference in level | 15 |
+| Compatible format | 10 |
 
-Кроме того, пользователь может отфильтровать ленту по формату и сроку: эти hard-фильтры применяет RPC `api_get_feed`. Кандидаты из той же отрасли выводятся первыми, внутри групп — по убыванию score.
+Candidates from the same industry are shown first.
 
-**2. AI (`api_get_feed_v2_asymmetric`)** — асимметричный семантический матчинг:
+### AI matching
 
-- Для каждого профиля считается **два эмбеддинга**:
-  - `intent_embedding` — что человек **ХОЧЕТ** (request + goal + tags + role + industry + level).
-  - `expertise_embedding` — что человек **УМЕЕТ** (bio + goal + tags + role + industry + level).
-- Сравнение асимметричное:
-  - Для menti: `me.intent ↔ candidate.expertise`.
-  - Для mentor: `me.expertise ↔ candidate.intent`.
-- Метрика — косинусное сходство нормированных векторов, top-K через HNSW.
-- Hard-фильтры формата и срока применяются на уровне SQL.
+Each profile is turned into two embeddings (lists of numbers that represent meaning): what the person **wants** and what the person **can offer**. A mentee's "wants" is compared with a mentor's "can offer", and the other way round for mentors. The database returns the closest profiles.
 
-Тумблер в UI переключает между двумя алгоритмами без перезагрузки страницы.
+[`compute_embeddings.py`](scripts/embeddings/compute_embeddings.py) prepares this data. [`evaluate.py`](scripts/embeddings/evaluate.py) compares the two modes, using a language model to judge how well each pair fits.
 
-## Структура проекта
+### Where to find things
 
 ```
-mentor-match/
-├── src/
-│   ├── App.jsx                    # Routing + layout (topbar/bottom-nav)
-│   ├── main.jsx                   # Entry point
-│   ├── index.css                  # Global styles + CSS variables
-│   ├── context/
-│   │   ├── AuthContext.jsx        # Auth state, profile gate, session cache
-│   │   ├── useAuth.jsx            # Auth context hook
-│   │   ├── ThemeContext.jsx       # Dark/light theme state
-│   │   └── useTheme.jsx           # Theme context hook
-│   ├── components/                # Route guards (PrivateRoute, ProfileRoute)
-│   ├── layouts/                   # App-уровневые layouts (topbar + bottom-nav)
-│   ├── constants/
-│   │   └── profileEnums.js        # Canonical enum values + normalization
-│   ├── utils/
-│   │   ├── supabase.js            # Supabase client init
-│   │   ├── api.js                 # All Supabase calls (RPC, Storage, Auth)
-│   │   ├── matching.js            # Client-side rule-based scoring + ranking
-│   │   └── ui.js                  # UI helpers (initials, label resolvers)
-│   ├── sections/
-│   │   ├── FeedFilters.jsx        # Hard-фильтры формата и срока в шапке ленты
-│   │   ├── SwipeCard.jsx          # Карточка кандидата + жесты
-│   │   ├── ProfileSheet.jsx       # Bottom sheet с деталями кандидата
-│   │   └── MatchPopup.jsx         # Попап «Это мэтч!»
-│   ├── styles/                    # Tokens, glass, swipe, profile-view, settings, …
-│   └── pages/
-│       ├── LoginPage.jsx          # Login + Register (single page)
-│       ├── OnboardingPage.jsx     # 3-step onboarding + avatar upload
-│       ├── SwipePage.jsx          # Feed + swipe gestures + match popup + AI/Rule тумблер
-│       ├── MatchesPage.jsx        # Matches list
-│       ├── ProfilePage.jsx        # Match's profile (/profile/:id)
-│       ├── MyProfilePage.jsx      # Own profile (/profile/me)
-│       └── SettingsPage.jsx       # Тёмная тема, sign out, delete account
-├── scripts/
-│   └── embeddings/
-│       ├── compute_embeddings.py  # Рассчитывает intent + expertise эмбеддинги
-│       ├── evaluate.py            # Метрики rule vs AI через LLM-as-a-judge
-│       └── requirements.txt
-└── supabase/
-    └── functions/
-        └── delete-my-account/
-            ├── index.ts           # Edge Function (Deno)
-            └── README.txt         # Deploy instructions
+src/
+├── pages/        screens: login, profile form, feed, matches, settings
+├── sections/     larger parts of screens: candidate card, profile sheet, filters
+├── layouts/      bottom navigation, demo bar
+├── context/      signed-in user, language, theme
+├── i18n/         English and Russian texts
+├── utils/        database calls, matching, demo data source
+├── constants/    options for the forms, fictional demo profiles
+└── styles/       CSS
+scripts/embeddings/                    data for AI matching and its evaluation
+supabase/functions/delete-my-account/  account deletion
 ```
 
-## Локальный запуск
+## Run locally
 
-### Предусловия
-
-- Node.js 18+
-- Для демо Supabase не нужен: достаточно любых значений в `.env.local`, например `https://example.supabase.co` и `demo`, и адреса `/demo`
-- Для полной версии — Supabase проект с таблицами, RLS и RPC. SQL-схемы в репозитории пока нет, ниже есть краткое описание
-
-### Установка
+You need Node.js 20.19 or newer.
 
 ```bash
+git clone https://github.com/wauxi/mentor-match.git
+cd mentor-match
 npm install
 ```
 
-### Конфигурация
-
-Создать файл `.env.local` в корне проекта:
+Create a file named `.env.local`:
 
 ```env
-VITE_SUPABASE_URL=https://xxxxxxxxxxxx.supabase.co
-VITE_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+VITE_SUPABASE_URL=https://example.supabase.co
+VITE_SUPABASE_ANON_KEY=demo
 ```
 
-Ключи берутся из Supabase Dashboard → Project Settings → API.
-
-### Запуск
+These placeholder values are enough for the demo. The full app needs your own Supabase project with the tables and functions it calls (see [`src/utils/api.js`](src/utils/api.js)).
 
 ```bash
-npm run dev     # http://localhost:5173
-npm run build   # production build → dist/
-npm run lint    # ESLint check
+npm run dev
 ```
 
-## Pipeline эмбеддингов
-
-Эмбеддинги считаются оффлайн Python-скриптом и записываются в БД через service-role ключ.
-
-### Установка
-
-```bash
-python -m venv .venv && .venv/Scripts/activate  # Windows
-pip install -r scripts/embeddings/requirements.txt
-```
-
-В `.env.local` добавить (помимо `VITE_*` ключей):
-
-```env
-SUPABASE_SERVICE_ROLE_KEY=eyJ...
-GITHUB_TOKEN=github_pat_...  # fine-grained PAT с Account → Models → Read-only
-```
-
-### Пересчёт эмбеддингов
-
-```bash
-python scripts/embeddings/compute_embeddings.py
-```
-
-Скрипт читает все профили с `onboarding_completed=true`, для каждого считает `intent_embedding` (что хочет) и `expertise_embedding` (что умеет) моделью `multilingual-e5-small`, и записывает оба вектора в `public.profiles`.
-
-### Оценка качества
-
-```bash
-python scripts/embeddings/evaluate.py
-```
-
-Сравнивает rule-based и AI-ранжирование на всех menti × mentor парах. Релевантность каждой пары оценивает LLM (`openai/gpt-4o-mini` через GitHub Models, бесплатно). Вердикты кэшируются в `judge_cache.json` — повторные запуски не палят токены. Метрики: Precision@5, NDCG@5, Hit@1.
-
-## Деплой
-
-### Frontend (Vercel)
-
-1. Подключить репозиторий в Vercel.
-2. Build command: `npm run build`
-3. Output directory: `dist`
-4. Environment variables: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`
-
-### Edge Function
-
-```bash
-npx supabase functions deploy delete-my-account --project-ref <project-ref>
-```
-
-В Supabase Dashboard → Edge Functions → Secrets добавить:
-
-```
-SUPABASE_SERVICE_ROLE_KEY = <service_role key>
-```
-
-Переменные `SUPABASE_URL` и `SUPABASE_ANON_KEY` предоставляются Supabase автоматически.
-
-## База данных
-
-Основные таблицы:
-
-- `profiles` — профили пользователей с `onboarding_completed boolean`, `intent_embedding vector(384)`, `expertise_embedding vector(384)` и HNSW-индексами на cosine
-- `swipes` — действия like/pass с `UNIQUE(from_user_id, to_user_id)`
-- `matches` — взаимные мэтчи с уникальным индексом пары через `LEAST/GREATEST`
-
-RPC:
-
-- `api_get_feed` — классическая выдача с hard-фильтрами формата и срока
-- `api_get_feed_v2` / `api_get_feed_v2_asymmetric` — AI-выдача с асимметричным cosine, `SECURITY DEFINER`. Бросает `embedding_missing`, если у caller'а нет нужного эмбеддинга
-- `api_submit_swipe` — атомарный свайп + создание мэтча, `SECURITY DEFINER`. Прямой insert в `matches` заблокирован RLS
-- `api_get_profile` — полный профиль доступен только для мэтча
-
-## Улучшения относительно базового MVP
-
-| # | Описание |
-|---|---|
-| P2 — availability | Убран hardcoded `availability: 0`. Добавлено поле «Часов в неделю» в шаге 2 онбординга. |
-| P3 — параллельная загрузка | `MatchesPage` загружает профили параллельно (`getProfilesBatch`), а не по очереди. Это по-прежнему отдельный RPC-вызов на каждый профиль. |
-| P5 — enum UI mapping | `format` и `urgency` отображаются через централизованный mapping-слой (`ui.js` / `profileEnums.js`). |
-| F1 — фильтры ленты | Hard-фильтры формата и срока сотрудничества в RPC, формат остаётся и в скоринге с весом 10. |
-| AI-модуль | pgvector + `intent_embedding` / `expertise_embedding`, асимметричный матчинг intent ↔ expertise, тумблер «Классический / AI» в UI. |
-| Метрики | Precision@5 / NDCG@5 / Hit@1 через LLM-as-a-judge (GitHub Models, бесплатно). |
-
-## Известные ограничения
-
-| Ограничение | Детали |
-|---|---|
-| Лента: ограничена выборка | Первые N профилей по `created_at desc` (по умолчанию 30). Следующие страницы не подгружаются, кнопка «Обновить ленту» запрашивает выборку заново. |
-| Нет чата | Мэтчи отображаются в виде списка с ссылкой на профиль. Общение — вне приложения. |
-| Ранжирование на клиенте (rule) | Классический скоринг считается на клиенте после получения фида; при большой базе требует серверного кэширования. AI-режим уже считается в БД. |
-| Нет автотестов | Проверка корректности — только через ручной smoke-тест сценариев. |
-| Только русский UI | Локализация и тумблер RU/EN запланированы как roadmap-фича. AI-модель `multilingual-e5-small` сама по себе работает с любыми языками профилей. |
-| Эмбеддинги пересчитываются вручную | После редактирования профиля `intent`/`expertise` эмбеддинги становятся неконсистентными до следующего запуска `compute_embeddings.py`. Автоматический trigger вне MVP. |
-| Холодный старт | У пользователя без `bio`/`request` нет эмбеддинга — AI-режим отдаёт `embedding_missing`, UI сообщает, что AI-подбор ещё не готов, и предлагает обычный. |
+Then open `http://localhost:5173/demo`.

@@ -2,16 +2,17 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Plus } from 'lucide-react'
 import { useAuth } from '../context/useAuth'
+import { useLanguage } from '../context/useLanguage'
 import { upsertOnboardingProfile, getMyProfile, uploadAvatar } from '../utils/api'
-import { getInitials, ROLE_COPY } from '../utils/ui'
+import { copyRole, getInitials, industryLabel } from '../utils/ui'
 import {
+  COMMITMENT_OPTIONS,
   PROFILE_FORMAT_OPTIONS,
   normalizeProfileFormat,
 } from '../constants/profileEnums'
 
 const INDUSTRIES = ['IT', 'Fintech', 'EdTech', 'Healthcare', 'Marketing', 'Design', 'Startup', 'Другое']
 const LEVELS = ['Junior', 'Middle', 'Senior', 'Lead']
-const COMMITMENTS = ['1 месяц', '3 месяца', '6 месяцев', '1 год', 'Бессрочно']
 const NAME_MAX = 20
 const BIO_MAX = 300
 const GOAL_MAX = 300
@@ -30,8 +31,8 @@ const BASE_SKILLS = [
 ]
 
 const TOTAL = 3
-const STEP_TITLES = ['О себе', 'Цели', 'Параметры']
-const REQUIRED_ERROR = 'Обязательное поле'
+const STEP_TITLES = ['profile.about', 'profile.goals', 'profile.details']
+const REQUIRED_ERROR = 'form.error.required'
 
 const STEP_FIELD_ORDER = {
   1: ['role', 'name'],
@@ -47,6 +48,7 @@ const autoResize = (el) => {
 
 export default function OnboardingPage() {
   const { user, profileComplete, refreshProfile } = useAuth()
+  const { t } = useLanguage()
   const navigate = useNavigate()
   const fileRef = useRef(null)
   const scrollRef = useRef(null)
@@ -289,12 +291,13 @@ export default function OnboardingPage() {
       sessionStorage.removeItem(`matches_state_${user.id}`)
       navigate('/swipe', { replace: true })
     } catch (e) {
-      setError(e.message)
+      console.error(e)
+      setError('form.error.save')
       setLoading(false)
     }
   }
 
-  const copy = ROLE_COPY[role] ?? ROLE_COPY.mentee
+  const copy = copyRole(role)
 
   if (profileLoading) {
     return (
@@ -322,7 +325,7 @@ export default function OnboardingPage() {
           ))}
         </div>
         <p className="onboarding__progress-label">
-          Шаг {step} из {TOTAL} · {STEP_TITLES[step - 1]}
+          {t('form.step', { step, total: TOTAL })} · {t(STEP_TITLES[step - 1])}
         </p>
       </div>
 
@@ -331,7 +334,7 @@ export default function OnboardingPage() {
         {step === 1 && (
           <div className="onboarding__step" key="step1">
             <h1 className="onboarding__heading">
-              {profileComplete === true ? 'Редактирование профиля' : 'Расскажите о себе'}
+              {t(profileComplete === true ? 'form.titleEdit' : 'form.titleNew')}
             </h1>
 
             {/* Avatar */}
@@ -355,7 +358,7 @@ export default function OnboardingPage() {
                   type="button"
                   className="onboarding__avatar-btn"
                   onClick={() => fileRef.current?.click()}
-                  aria-label="Загрузить фото"
+                  aria-label={t('form.uploadPhoto')}
                 >
                   <Plus size={14} strokeWidth={2.4} />
                 </button>
@@ -364,7 +367,7 @@ export default function OnboardingPage() {
 
             {/* Role */}
             <div className="onboarding__field" ref={roleRef}>
-              <span className="onboarding__field-label">Я являюсь</span>
+              <span className="onboarding__field-label">{t('form.role')}</span>
               <div
                 className={
                   'onboarding__toggle-row' +
@@ -372,8 +375,8 @@ export default function OnboardingPage() {
                 }
               >
                 {[
-                  { value: 'mentor', label: 'Наставник' },
-                  { value: 'mentee', label: 'Наставляемый' },
+                  { value: 'mentor', label: 'role.mentor' },
+                  { value: 'mentee', label: 'role.mentee' },
                 ].map((r) => (
                   <button
                     key={r.value}
@@ -386,25 +389,25 @@ export default function OnboardingPage() {
                       clearError('role')
                     }}
                   >
-                    {r.label}
+                    {t(r.label)}
                   </button>
                 ))}
               </div>
               {fieldErrors.role && (
-                <p className="onboarding__field-error">{fieldErrors.role}</p>
+                <p className="onboarding__field-error">{t(fieldErrors.role)}</p>
               )}
             </div>
 
             {/* Name */}
             <div className="onboarding__field">
-              <label htmlFor="onboarding-name" className="onboarding__field-label">Имя</label>
+              <label htmlFor="onboarding-name" className="onboarding__field-label">{t('profile.name')}</label>
               <input
                 ref={nameRef}
                 id="onboarding-name"
                 className={
                   'onboarding__input' + (fieldErrors.name ? ' onboarding__input--error' : '')
                 }
-                placeholder="Ваше имя"
+                placeholder={t('form.namePlaceholder')}
                 value={name}
                 maxLength={NAME_MAX}
                 autoCapitalize="words"
@@ -418,21 +421,22 @@ export default function OnboardingPage() {
               />
               <div className="onboarding__field-counter">{name.length}/{NAME_MAX}</div>
               {fieldErrors.name && (
-                <p className="onboarding__field-error">{fieldErrors.name}</p>
+                <p className="onboarding__field-error">{t(fieldErrors.name)}</p>
               )}
             </div>
 
             {/* Bio */}
             <div className="onboarding__field">
               <label htmlFor="onboarding-bio" className="onboarding__field-label">
-                О себе <span className="onboarding__field-label-muted">(необязательно)</span>
+                {t('profile.about')}{' '}
+                <span className="onboarding__field-label-muted">{t('form.optional')}</span>
               </label>
               <textarea
                 ref={bioRef}
                 id="onboarding-bio"
                 rows={3}
                 className="onboarding__input onboarding__input--textarea"
-                placeholder="Расскажите о своём опыте..."
+                placeholder={t('form.bioPlaceholder')}
                 value={bio}
                 maxLength={BIO_MAX}
                 onChange={(e) => setBio(e.target.value)}
@@ -445,11 +449,11 @@ export default function OnboardingPage() {
         {step === 2 && (
           <div className="onboarding__step" key="step2">
             <h1 className="onboarding__heading">
-              {role === 'mentor' ? 'О вашей работе' : 'Ваши цели'}
+              {t(role === 'mentor' ? 'form.titleWork' : 'form.titleGoals')}
             </h1>
 
             <div className="onboarding__field">
-              <label htmlFor="onboarding-goal" className="onboarding__field-label">{copy.goalLabel}</label>
+              <label htmlFor="onboarding-goal" className="onboarding__field-label">{t(`profile.${copy}.goal`)}</label>
               <textarea
                 ref={goalRef}
                 id="onboarding-goal"
@@ -458,7 +462,7 @@ export default function OnboardingPage() {
                   'onboarding__input onboarding__input--textarea' +
                   (fieldErrors.goal ? ' onboarding__input--error' : '')
                 }
-                placeholder={copy.goalPlaceholder}
+                placeholder={t(`form.${copy}.goalPlaceholder`)}
                 value={goal}
                 maxLength={GOAL_MAX}
                 aria-invalid={Boolean(fieldErrors.goal)}
@@ -470,12 +474,12 @@ export default function OnboardingPage() {
               />
               <div className="onboarding__field-counter">{goal.length}/{GOAL_MAX}</div>
               {fieldErrors.goal && (
-                <p className="onboarding__field-error">{fieldErrors.goal}</p>
+                <p className="onboarding__field-error">{t(fieldErrors.goal)}</p>
               )}
             </div>
 
             <div className="onboarding__field">
-              <label htmlFor="onboarding-request" className="onboarding__field-label">{copy.requestLabel}</label>
+              <label htmlFor="onboarding-request" className="onboarding__field-label">{t(`profile.${copy}.request`)}</label>
               <textarea
                 ref={requestRef}
                 id="onboarding-request"
@@ -484,7 +488,7 @@ export default function OnboardingPage() {
                   'onboarding__input onboarding__input--textarea' +
                   (fieldErrors.request ? ' onboarding__input--error' : '')
                 }
-                placeholder={copy.requestPlaceholder}
+                placeholder={t(`form.${copy}.requestPlaceholder`)}
                 value={request}
                 maxLength={REQUEST_MAX}
                 aria-invalid={Boolean(fieldErrors.request)}
@@ -496,12 +500,12 @@ export default function OnboardingPage() {
               />
               <div className="onboarding__field-counter">{request.length}/{REQUEST_MAX}</div>
               {fieldErrors.request && (
-                <p className="onboarding__field-error">{fieldErrors.request}</p>
+                <p className="onboarding__field-error">{t(fieldErrors.request)}</p>
               )}
             </div>
 
             <div className="onboarding__field" ref={industryRef}>
-              <span className="onboarding__field-label">Индустрия</span>
+              <span className="onboarding__field-label">{t('profile.industry')}</span>
               <div
                 className={
                   'onboarding__chips' +
@@ -521,17 +525,17 @@ export default function OnboardingPage() {
                       if (next) clearError('industry')
                     }}
                   >
-                    {ind}
+                    {industryLabel(t, ind)}
                   </button>
                 ))}
               </div>
               {fieldErrors.industry && (
-                <p className="onboarding__field-error">{fieldErrors.industry}</p>
+                <p className="onboarding__field-error">{t(fieldErrors.industry)}</p>
               )}
             </div>
 
             <div className="onboarding__field" ref={levelRef}>
-              <span className="onboarding__field-label">Уровень</span>
+              <span className="onboarding__field-label">{t('profile.level')}</span>
               <div
                 className={
                   'onboarding__chips' +
@@ -555,7 +559,7 @@ export default function OnboardingPage() {
                 ))}
               </div>
               {fieldErrors.level && (
-                <p className="onboarding__field-error">{fieldErrors.level}</p>
+                <p className="onboarding__field-error">{t(fieldErrors.level)}</p>
               )}
             </div>
           </div>
@@ -563,10 +567,10 @@ export default function OnboardingPage() {
 
         {step === 3 && (
           <div className="onboarding__step" key="step3">
-            <h1 className="onboarding__heading">Параметры подбора</h1>
+            <h1 className="onboarding__heading">{t('form.titleDetails')}</h1>
 
             <div className="onboarding__field" ref={formatRef}>
-              <span className="onboarding__field-label">Формат</span>
+              <span className="onboarding__field-label">{t('profile.format')}</span>
               <div
                 className={
                   'onboarding__chips' +
@@ -585,17 +589,17 @@ export default function OnboardingPage() {
                       clearError('format')
                     }}
                   >
-                    {f.label}
+                    {t(f.label)}
                   </button>
                 ))}
               </div>
               {fieldErrors.format && (
-                <p className="onboarding__field-error">{fieldErrors.format}</p>
+                <p className="onboarding__field-error">{t(fieldErrors.format)}</p>
               )}
             </div>
 
             <div className="onboarding__field">
-              <label htmlFor="onboarding-availability" className="onboarding__field-label">Часов в неделю</label>
+              <label htmlFor="onboarding-availability" className="onboarding__field-label">{t('profile.hoursPerWeek')}</label>
               <input
                 ref={availabilityRef}
                 id="onboarding-availability"
@@ -607,7 +611,7 @@ export default function OnboardingPage() {
                 inputMode="numeric"
                 pattern="[0-9]*"
                 enterKeyHint="done"
-                placeholder="Например, 4"
+                placeholder={t('form.hoursPlaceholder')}
                 value={availability}
                 aria-invalid={Boolean(availabilityError || fieldErrors.availability)}
                 onChange={(e) => {
@@ -620,7 +624,7 @@ export default function OnboardingPage() {
                   const parsed = Number.parseInt(digits, 10)
                   if (parsed > 40) {
                     setAvailability('40')
-                    setAvailabilityError('Максимум 40 часов в неделю')
+                    setAvailabilityError('form.error.hoursMax')
                     clearError('availability')
                     return
                   }
@@ -633,35 +637,30 @@ export default function OnboardingPage() {
                   const parsed = Number.parseInt(String(availability), 10)
                   if (Number.isNaN(parsed)) {
                     setAvailability('')
-                    setAvailabilityError('Введите число от 0 до 40')
+                    setAvailabilityError('form.error.hoursNumber')
                     return
                   }
                   if (parsed > 40) {
                     setAvailability('40')
-                    setAvailabilityError('Максимум 40 часов в неделю')
-                    return
-                  }
-                  if (parsed < 0) {
-                    setAvailability('0')
-                    setAvailabilityError('Минимум 0 часов в неделю')
+                    setAvailabilityError('form.error.hoursMax')
                     return
                   }
                   setAvailabilityError('')
                 }}
               />
               {fieldErrors.availability && !availabilityError && (
-                <p className="onboarding__field-error">{fieldErrors.availability}</p>
+                <p className="onboarding__field-error">{t(fieldErrors.availability)}</p>
               )}
               {availabilityError && (
-                <p className="onboarding__field-error">{availabilityError}</p>
+                <p className="onboarding__field-error">{t(availabilityError)}</p>
               )}
             </div>
 
             <div className="onboarding__field" ref={skillsRef}>
               <span className="onboarding__field-label">
-                Навыки
+                {t('profile.skills')}
                 {skills.length > 0 && (
-                  <span className="onboarding__field-label-muted"> · выбрано {skills.length}/8</span>
+                  <span className="onboarding__field-label-muted"> · {t('form.selected', { count: skills.length, max: 8 })}</span>
                 )}
               </span>
               <div
@@ -684,40 +683,40 @@ export default function OnboardingPage() {
                 ))}
               </div>
               {fieldErrors.skills && (
-                <p className="onboarding__field-error">{fieldErrors.skills}</p>
+                <p className="onboarding__field-error">{t(fieldErrors.skills)}</p>
               )}
             </div>
 
             <div className="onboarding__field" ref={commitmentRef}>
-              <span className="onboarding__field-label">Срок сотрудничества</span>
+              <span className="onboarding__field-label">{t('profile.duration')}</span>
               <div
                 className={
                   'onboarding__chips' +
                   (fieldErrors.commitment ? ' onboarding__chips--error' : '')
                 }
               >
-                {COMMITMENTS.map((c) => (
+                {COMMITMENT_OPTIONS.map((c) => (
                   <button
-                    key={c}
+                    key={c.value}
                     type="button"
                     className={
-                      'onboarding__chip' + (commitment === c ? ' onboarding__chip--active' : '')
+                      'onboarding__chip' + (commitment === c.value ? ' onboarding__chip--active' : '')
                     }
                     onClick={() => {
-                      setCommitment(c)
+                      setCommitment(c.value)
                       clearError('commitment')
                     }}
                   >
-                    {c}
+                    {t(c.label)}
                   </button>
                 ))}
               </div>
               {fieldErrors.commitment && (
-                <p className="onboarding__field-error">{fieldErrors.commitment}</p>
+                <p className="onboarding__field-error">{t(fieldErrors.commitment)}</p>
               )}
             </div>
 
-            {error && <p className="onboarding__field-error">{error}</p>}
+            {error && <p className="onboarding__field-error">{t(error)}</p>}
           </div>
         )}
       </div>
@@ -726,7 +725,7 @@ export default function OnboardingPage() {
       <div className="onboarding__footer glass">
         {step > 1 && (
           <button type="button" className="onboarding__btn-ghost" onClick={goBack}>
-            Назад
+            {t('form.back')}
           </button>
         )}
         <button
@@ -735,7 +734,7 @@ export default function OnboardingPage() {
           onClick={goNext}
           disabled={loading}
         >
-          {step === TOTAL ? (loading ? 'Сохраняем…' : 'Сохранить') : 'Далее →'}
+          {t(step < TOTAL ? 'form.next' : loading ? 'form.saving' : 'form.save')}
         </button>
       </div>
     </div>

@@ -1,5 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
-import { getInitials, getProfileColor, ROLE_LABELS, ROLE_COPY, resolveFormatShortLabel } from '../utils/ui'
+import { useLanguage } from '../context/useLanguage'
+import {
+  commitmentLabel,
+  copyRole,
+  formatLabel,
+  getInitials,
+  getProfileColor,
+  industryLabel,
+  reasonLabel,
+  roleLabel,
+} from '../utils/ui'
 
 function scoreVariant(score) {
   if (score >= 90) return 'profile-sheet__score--high'
@@ -17,6 +27,7 @@ function scoreVariant(score) {
  *  - onPass: () => void
  */
 export default function ProfileSheet({ profile, onClose, showActions = false, onLike, onPass }) {
+  const { t } = useLanguage()
   const [visible, setVisible] = useState(false)
   const [dragOffset, setDragOffset] = useState(0)
   const [dragging, setDragging] = useState(false)
@@ -53,7 +64,7 @@ export default function ProfileSheet({ profile, onClose, showActions = false, on
   }
 
   const initials = getInitials(profile.name)
-  const copy = ROLE_COPY[profile.role] ?? ROLE_COPY.mentee
+  const copy = copyRole(profile.role)
   const showAvatarImage = profile.avatar_url && !avatarFailed
   const profileColor = profile.color || getProfileColor(profile.id ?? profile.name)
 
@@ -96,12 +107,12 @@ export default function ProfileSheet({ profile, onClose, showActions = false, on
               )}
             </div>
             <div className="profile-sheet__heading">
-              <h2 className="profile-sheet__name">{profile.name ?? 'Без имени'}</h2>
+              <h2 className="profile-sheet__name">{profile.name ?? t('common.noName')}</h2>
               <p className="profile-sheet__meta">
-                {ROLE_LABELS[profile.role] ?? profile.role}
-                {profile.industry && ` · ${profile.industry}`}
+                {roleLabel(t, profile.role)}
+                {profile.industry && ` · ${industryLabel(t, profile.industry)}`}
                 {profile.current_level && ` · ${profile.current_level}`}
-                {profile.format && ` · ${resolveFormatShortLabel(profile.format)}`}
+                {profile.format && ` · ${formatLabel(t, profile.format)}`}
               </p>
             </div>
             {profile.match_score != null && (
@@ -113,7 +124,7 @@ export default function ProfileSheet({ profile, onClose, showActions = false, on
 
           {profile.bio && (
             <div>
-              <p className="profile-sheet__label">О себе</p>
+              <p className="profile-sheet__label">{t('profile.about')}</p>
               <p className="profile-sheet__text">{profile.bio}</p>
             </div>
           )}
@@ -122,14 +133,14 @@ export default function ProfileSheet({ profile, onClose, showActions = false, on
             <div className="profile-sheet__details-row">
               {profile.availability ? (
                 <div className="profile-sheet__detail tile-glass">
-                  <p className="profile-sheet__detail-label">Доступность</p>
-                  <p className="profile-sheet__detail-value">{profile.availability} ч/нед</p>
+                  <p className="profile-sheet__detail-label">{t('profile.availability')}</p>
+                  <p className="profile-sheet__detail-value">{t('profile.hoursValue', { count: profile.availability })}</p>
                 </div>
               ) : null}
               {profile.commitment ? (
                 <div className="profile-sheet__detail tile-glass">
-                  <p className="profile-sheet__detail-label">Срок сотрудничества</p>
-                  <p className="profile-sheet__detail-value">{profile.commitment}</p>
+                  <p className="profile-sheet__detail-label">{t('profile.duration')}</p>
+                  <p className="profile-sheet__detail-value">{commitmentLabel(t, profile.commitment)}</p>
                 </div>
               ) : null}
             </div>
@@ -137,25 +148,25 @@ export default function ProfileSheet({ profile, onClose, showActions = false, on
 
           {profile.goal && (
             <div>
-              <p className="profile-sheet__label">{copy.goalLabel}</p>
+              <p className="profile-sheet__label">{t(`profile.${copy}.goal`)}</p>
               <p className="profile-sheet__text">{profile.goal}</p>
             </div>
           )}
 
           {profile.request && (
             <div>
-              <p className="profile-sheet__label">{copy.requestLabel}</p>
+              <p className="profile-sheet__label">{t(`profile.${copy}.request`)}</p>
               <p className="profile-sheet__text">{profile.request}</p>
             </div>
           )}
 
           {profile.match_reasons?.length > 0 && (
             <div className="profile-sheet__reasons">
-              <p className="profile-sheet__reasons-title">Почему этот кандидат</p>
+              <p className="profile-sheet__reasons-title">{t('profile.why')}</p>
               <ul className="profile-sheet__reasons-list">
                 {profile.match_reasons.map((r, i) => (
                   <li key={i} className="profile-sheet__reason">
-                    <span className="profile-sheet__reason-text">{r}</span>
+                    <span className="profile-sheet__reason-text">{reasonLabel(t, r)}</span>
                   </li>
                 ))}
               </ul>
@@ -164,10 +175,10 @@ export default function ProfileSheet({ profile, onClose, showActions = false, on
 
           {profile.tags?.length > 0 && (
             <div>
-              <p className="profile-sheet__label">Навыки</p>
+              <p className="profile-sheet__label">{t('profile.skills')}</p>
               <div className="profile-sheet__tags">
-                {profile.tags.map((t) => (
-                  <span key={t} className="profile-sheet__tag tile-glass">{t}</span>
+                {profile.tags.map((tag) => (
+                  <span key={tag} className="profile-sheet__tag tile-glass">{tag}</span>
                 ))}
               </div>
             </div>
@@ -181,14 +192,14 @@ export default function ProfileSheet({ profile, onClose, showActions = false, on
               className="profile-sheet__btn profile-sheet__btn--ghost tile-glass"
               onClick={() => { close(); onPass && onPass() }}
             >
-              Пропустить
+              {t('feed.pass')}
             </button>
             <button
               type="button"
               className="profile-sheet__btn profile-sheet__btn--primary"
               onClick={() => { close(); onLike && onLike() }}
             >
-              Нравится
+              {t('feed.like')}
             </button>
           </div>
         ) : (
@@ -198,7 +209,7 @@ export default function ProfileSheet({ profile, onClose, showActions = false, on
               className="profile-sheet__btn profile-sheet__btn--ghost tile-glass"
               onClick={close}
             >
-              Закрыть
+              {t('common.close')}
             </button>
           </div>
         )}

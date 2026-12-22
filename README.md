@@ -2,7 +2,7 @@
 
 A mobile app prototype that helps people find a mentor. Fill in a short profile, swipe through candidates and see why each one was suggested. If the interest is mutual, it's a match.
 
-**[Try the demo](https://mentormatch-livid.vercel.app/demo)**: no sign-up, all profiles are fictional. The interface is in Russian.
+**[Try the demo](https://mentormatch-livid.vercel.app/demo)**: no sign-up, all profiles are fictional. The app is available in English and Russian.
 
 | Feed | Why this candidate | Matches |
 |---|---|---|
@@ -23,7 +23,7 @@ Matching works in two modes, and the user can switch between them in the feed:
 - Swipe through candidates or use the buttons, and filter them by format and duration
 - Open a candidate's full profile and see the reasons for the suggestion
 - Get a match when the interest is mutual, and find it in the list of matches
-- Edit your profile, switch to the dark theme, delete your account
+- Edit your profile, switch the language (English or Russian) or the dark theme, delete your account
 
 The demo keeps its data in the browser tab and sends nothing to the database. AI mode is not available in the demo, because it needs the real database.
 
@@ -33,6 +33,7 @@ The demo keeps its data in the browser tab and sends nothing to the database. AI
 - The feed loads up to 30 profiles at a time
 - After a profile is edited, its AI data is outdated until a script is run by hand
 - A profile without AI data can only use classic matching. The app explains this and offers to switch
+- Real users' profiles are shown in the language they were written in
 - There are no automated tests
 - The database schema is not in this repository yet
 
@@ -73,7 +74,8 @@ src/
 ├── pages/        screens: login, profile form, feed, matches, settings
 ├── sections/     larger parts of screens: candidate card, profile sheet, filters
 ├── layouts/      bottom navigation, demo bar
-├── context/      signed-in user, theme
+├── context/      signed-in user, language, theme
+├── i18n/         English and Russian texts
 ├── utils/        database calls, matching, demo data source
 ├── constants/    options for the forms, fictional demo profiles
 └── styles/       CSS

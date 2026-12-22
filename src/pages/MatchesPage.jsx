@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { ChevronRight, MessageCircle } from 'lucide-react'
 import { useAuth } from '../context/useAuth'
+import { useLanguage } from '../context/useLanguage'
 import { getMyMatches, getProfilesBatch } from '../utils/api'
-import { getInitials, getProfileColor, ROLE_LABELS } from '../utils/ui'
+import { getInitials, getProfileColor, industryLabel, roleLabel } from '../utils/ui'
 import ProfileSheet from '../sections/ProfileSheet'
 
 const NEW_MATCH_WINDOW_MS = 7 * 24 * 60 * 60 * 1000
@@ -59,6 +60,7 @@ function MatchAvatar({ profile, name, size = 'lg' }) {
 }
 
 export default function MatchesPage() {
+  const { t } = useLanguage()
   const { user } = useAuth()
   const [cachedMatches] = useState(
     () => readMatchesCache(user.id)?.filter((m) => m.profile) ?? null,
@@ -90,7 +92,8 @@ export default function MatchesPage() {
         })
         setMatches(enriched)
       } catch (err) {
-        setError(err.message)
+        console.error(err)
+        setError('matches.failed')
       } finally {
         setLoading(false)
       }
@@ -114,9 +117,9 @@ export default function MatchesPage() {
     return (
       <div className="matches">
         <div className="matches__header">
-          <h1 className="matches__title">Мэтчи</h1>
+          <h1 className="matches__title">{t('nav.matches')}</h1>
         </div>
-        <div className="matches__status">Загрузка…</div>
+        <div className="matches__status">{t('common.loading')}</div>
       </div>
     )
   }
@@ -124,14 +127,14 @@ export default function MatchesPage() {
   return (
     <div className="matches">
       <div className="matches__header">
-        <h1 className="matches__title">Мэтчи</h1>
+        <h1 className="matches__title">{t('nav.matches')}</h1>
         {matches.length > 0 && (
-          <p className="matches__count">{matches.length} совпадений</p>
+          <p className="matches__count">{t('matches.count', { count: matches.length })}</p>
         )}
       </div>
 
       <div className="matches__scroll">
-        {error && <div className="matches__status matches__status--error">{error}</div>}
+        {error && <div className="matches__status matches__status--error">{t(error)}</div>}
 
         {matches.length === 0 ? !error && (
           <div className="matches__empty">
@@ -139,8 +142,8 @@ export default function MatchesPage() {
               <MessageCircle size={32} strokeWidth={1.5} />
             </div>
             <div>
-              <div className="matches__empty-title">Пока нет мэтчей</div>
-              <div className="matches__empty-hint">Возвращайтесь в ленту и свайпайте</div>
+              <div className="matches__empty-title">{t('matches.emptyTitle')}</div>
+              <div className="matches__empty-hint">{t('matches.emptyHint')}</div>
             </div>
           </div>
         ) : (
@@ -148,11 +151,11 @@ export default function MatchesPage() {
             {newMatches.length > 0 && (
               <div className="matches__new-strip-wrap">
                 <div className="matches__section-label">
-                  Новые — {newMatches.length}
+                  {t('matches.new', { count: newMatches.length })}
                 </div>
                 <div className="matches__new-strip">
                   {newMatches.map((match) => {
-                    const name = match.profile?.name ?? 'Без имени'
+                    const name = match.profile?.name ?? t('common.noName')
                     const firstName = name.split(' ')[0]
                     return (
                       <button
@@ -173,12 +176,12 @@ export default function MatchesPage() {
               </div>
             )}
 
-            <div className="matches__section-label">Все мэтчи</div>
+            <div className="matches__section-label">{t('matches.all')}</div>
 
             <ul className="matches__list">
               {matches.map((match) => {
-                const name = match.profile?.name ?? 'Без имени'
-                const role = ROLE_LABELS[match.profile?.role] ?? match.profile?.role ?? ''
+                const name = match.profile?.name ?? t('common.noName')
+                const role = roleLabel(t, match.profile?.role)
                 const tags = match.profile?.tags ?? []
                 return (
                   <li key={match.matchId}>
@@ -195,12 +198,12 @@ export default function MatchesPage() {
                         <div className="matches__row-name">{name}</div>
                         <div className="matches__row-meta">
                           {role}
-                          {match.profile?.industry && ` · ${match.profile.industry}`}
+                          {match.profile?.industry && ` · ${industryLabel(t, match.profile.industry)}`}
                         </div>
                         {tags.length > 0 && (
                           <div className="matches__row-tags">
-                            {tags.slice(0, 2).map((t) => (
-                              <span key={t} className="matches__row-tag">{t}</span>
+                            {tags.slice(0, 2).map((tag) => (
+                              <span key={tag} className="matches__row-tag">{tag}</span>
                             ))}
                           </div>
                         )}

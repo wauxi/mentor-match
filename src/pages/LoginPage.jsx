@@ -1,6 +1,8 @@
 import { useState, useEffect, useId } from 'react'
 import { useNavigate } from 'react-router-dom'
+import LanguageSwitch from '../components/LanguageSwitch'
 import { useAuth } from '../context/useAuth'
+import { useLanguage } from '../context/useLanguage'
 
 function EyeIcon({ off }) {
   return (
@@ -61,6 +63,7 @@ function Toast({ msg, type, onDone }) {
 
 function Field({ label, type, value, onChange, placeholder, error, autoFocus }) {
   const [showPw, setShowPw] = useState(false)
+  const { t } = useLanguage()
   const id = useId()
   const errorId = `${id}-error`
   const isPw = type === 'password'
@@ -100,7 +103,7 @@ function Field({ label, type, value, onChange, placeholder, error, autoFocus }) 
         {isPw && (
           <button
             type="button"
-            aria-label={showPw ? 'Скрыть пароль' : 'Показать пароль'}
+            aria-label={t(showPw ? 'login.hidePassword' : 'login.showPassword')}
             onClick={() => setShowPw(v => !v)}
             style={{
               position: 'absolute', right: 11, top: '50%',
@@ -125,6 +128,7 @@ function Field({ label, type, value, onChange, placeholder, error, autoFocus }) 
 }
 
 function ModeSwitcher({ mode, setMode }) {
+  const { t } = useLanguage()
   return (
     <div style={{
       display: 'flex',
@@ -133,7 +137,7 @@ function ModeSwitcher({ mode, setMode }) {
       padding: 3,
       gap: 2,
     }}>
-      {[['login', 'Вход'], ['register', 'Регистрация']].map(([val, label]) => (
+      {[['login', t('login.signIn')], ['register', t('login.signUp')]].map(([val, label]) => (
         <button
           key={val}
           type="button"
@@ -161,6 +165,7 @@ function ModeSwitcher({ mode, setMode }) {
 
 export default function LoginPage() {
   const { user, loading, profileComplete, signIn, signUp, startDemo } = useAuth()
+  const { t } = useLanguage()
   const navigate = useNavigate()
 
   const [mode, setMode] = useState('login')
@@ -198,16 +203,16 @@ export default function LoginPage() {
   const validate = () => {
     let ok = true
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      setEmailErr('Введите корректный email')
+      setEmailErr('login.error.email')
       ok = false
     } else {
       setEmailErr('')
     }
     if (!password) {
-      setPwErr('Введите пароль')
+      setPwErr('login.error.passwordEmpty')
       ok = false
     } else if (mode === 'register' && password.length < 6) {
-      setPwErr('Минимум 6 символов')
+      setPwErr('login.error.passwordShort')
       ok = false
     } else {
       setPwErr('')
@@ -216,10 +221,11 @@ export default function LoginPage() {
   }
 
   const translateError = (message) => {
-    if (message.includes('User already registered')) return 'Пользователь уже зарегистрирован'
-    if (message.includes('Invalid login credentials')) return 'Неверный email или пароль'
-    if (message.includes('For security purposes')) return 'Слишком частый запрос. Подождите около минуты.'
-    return message
+    if (message.includes('User already registered')) return t('login.error.userExists')
+    if (message.includes('Invalid login credentials')) return t('login.error.credentials')
+    if (message.includes('For security purposes')) return t('login.error.tooOften')
+    if (message.includes('signup_timeout')) return t('login.error.timeout')
+    return t('login.error.generic')
   }
 
   const onSubmit = async (e) => {
@@ -231,12 +237,12 @@ export default function LoginPage() {
       if (mode === 'login') {
         const { data, error: signInError } = await signIn(email, password)
         if (signInError) throw signInError
-        if (!data?.session?.user?.id) throw new Error('Ошибка авторизации')
+        if (!data?.session?.user?.id) throw new Error('no_session')
         setPendingAuthRedirect(true)
       } else {
         const signUpPromise = signUp(email, password)
         const timeoutPromise = new Promise((_, reject) =>
-          setTimeout(() => reject(new Error('Регистрация заняла слишком долго. Попробуйте снова.')), 10000)
+          setTimeout(() => reject(new Error('signup_timeout')), 10000)
         )
         const { data, error: signUpError } = await Promise.race([signUpPromise, timeoutPromise])
         if (signUpError) throw signUpError
@@ -244,11 +250,11 @@ export default function LoginPage() {
           navigate('/onboarding', { replace: true })
           setPendingAuthRedirect(false)
         } else {
-          setToast({ msg: 'Аккаунт создан. Подтвердите email по ссылке из письма.', type: 'success' })
+          setToast({ msg: t('login.created'), type: 'success' })
         }
       }
     } catch (err) {
-      const message = translateError(err?.message ?? 'Ошибка авторизации')
+      const message = translateError(err?.message ?? '')
       setToast({ msg: message, type: 'error' })
     } finally {
       setFormLoading(false)
@@ -269,6 +275,9 @@ export default function LoginPage() {
         maxWidth: 390,
         animation: 'fadeIn 0.25s ease',
       }}>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 12 }}>
+          <LanguageSwitch />
+        </div>
         <div style={{
           background: 'var(--bg)',
           border: '1px solid var(--bg-soft)',
@@ -294,16 +303,16 @@ export default function LoginPage() {
               value={email}
               onChange={e => { setEmail(e.target.value); if (emailErr) setEmailErr('') }}
               placeholder="you@example.com"
-              error={emailErr}
+              error={emailErr && t(emailErr)}
               autoFocus={true}
             />
             <Field
-              label="Пароль"
+              label={t('login.password')}
               type="password"
               value={password}
               onChange={e => { setPassword(e.target.value); if (pwErr) setPwErr('') }}
-              placeholder={mode === 'register' ? 'Минимум 6 символов' : '••••••••'}
-              error={pwErr}
+              placeholder={mode === 'register' ? t('login.passwordHint') : '••••••••'}
+              error={pwErr && t(pwErr)}
             />
 
             <button
@@ -331,7 +340,7 @@ export default function LoginPage() {
               onMouseDown={e => { if (!formLoading) e.currentTarget.style.transform = 'scale(0.975)' }}
               onMouseUp={e => { e.currentTarget.style.transform = 'scale(1)' }}
             >
-              {formLoading ? <Spinner /> : (mode === 'login' ? 'Войти' : 'Зарегистрироваться')}
+              {formLoading ? <Spinner /> : t(mode === 'login' ? 'login.submitSignIn' : 'login.submitSignUp')}
             </button>
           </form>
 
@@ -339,7 +348,7 @@ export default function LoginPage() {
             marginTop: 18, textAlign: 'center',
             fontSize: 13, color: 'var(--muted)', fontWeight: 300,
           }}>
-            {mode === 'login' ? 'Нет аккаунта? ' : 'Уже есть аккаунт? '}
+            {t(mode === 'login' ? 'login.noAccount' : 'login.haveAccount')}{' '}
             <button
               type="button"
               onClick={() => switchMode(mode === 'login' ? 'register' : 'login')}
@@ -350,7 +359,7 @@ export default function LoginPage() {
                 background: 'none', border: 'none',
                 cursor: 'pointer', padding: 0,
               }}>
-              {mode === 'login' ? 'Зарегистрируйтесь' : 'Войдите'}
+              {t(mode === 'login' ? 'login.switchToSignUp' : 'login.switchToSignIn')}
             </button>
           </p>
         </div>
@@ -369,13 +378,13 @@ export default function LoginPage() {
             padding: '13px 0',
             cursor: 'pointer',
           }}>
-          Посмотреть демо
+          {t('demo.open')}
         </button>
         <p style={{
           marginTop: 8, textAlign: 'center',
           fontSize: 13, color: 'var(--muted)',
         }}>
-          Без регистрации, с вымышленными профилями
+          {t('demo.hint')}
         </p>
       </div>
 

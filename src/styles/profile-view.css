@@ -134,7 +134,7 @@
 }
 .profile-view__tag {
   background: var(--accent-light);
-  color: var(--accent);
+  color: var(--accent-text);
   border-radius: 20px;
   padding: 5px 12px;
   font-size: 13px;

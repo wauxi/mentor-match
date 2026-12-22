@@ -29,12 +29,8 @@
 .bottom-nav__item:active {
   transform: scale(0.92);
 }
-/* Темнее, чем --accent: мелкая подпись должна читаться на светлом меню */
 .bottom-nav__item--active {
-  color: #3f56cf;
-}
-[data-theme="dark"] .bottom-nav__item--active {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .bottom-nav__label {
@@ -44,4 +40,12 @@
 }
 .bottom-nav__item--active .bottom-nav__label {
   font-weight: 700;
+}
+
+/* Content fades out behind the floating navigation */
+.profile-view__scroll,
+.matches__scroll,
+.settings-page__scroll {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 82px), transparent calc(100% - 36px));
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 82px), transparent calc(100% - 36px));
 }

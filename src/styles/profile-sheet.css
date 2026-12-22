@@ -111,7 +111,7 @@
 }
 .profile-sheet__score--mid {
   background: var(--accent-light);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .profile-sheet__score--low {
   background: var(--bg-soft);
@@ -238,7 +238,7 @@
 }
 .profile-sheet__btn--primary {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   font-weight: 600;
   box-shadow:
     0 6px 20px color-mix(in srgb, var(--accent) 33%, transparent),

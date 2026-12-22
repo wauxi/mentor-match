@@ -22,14 +22,18 @@
   padding: 6px 12px;
   min-width: 60px;
   text-decoration: none;
-  color: var(--text-light);
+  color: var(--muted);
   font-family: inherit;
   transition: transform 0.1s ease;
 }
 .bottom-nav__item:active {
   transform: scale(0.92);
 }
+/* Темнее, чем --accent: мелкая подпись должна читаться на светлом меню */
 .bottom-nav__item--active {
+  color: #3f56cf;
+}
+[data-theme="dark"] .bottom-nav__item--active {
   color: var(--accent);
 }
 

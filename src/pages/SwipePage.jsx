@@ -442,7 +442,7 @@ export default function SwipePage() {
             disabled={isSwiping}
             aria-label={t('feed.like')}
           >
-            <Heart size={24} fill="#fff" strokeWidth={0} />
+            <Heart size={24} fill="currentColor" strokeWidth={0} />
           </button>
         </div>
       )}

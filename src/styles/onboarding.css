@@ -18,7 +18,7 @@
   flex: 1;
   height: 3px;
   border-radius: 2px;
-  background: var(--bg-soft);
+  background: var(--track);
   transition: background 0.3s ease;
 }
 .onboarding__progress-bar--filled {
@@ -92,7 +92,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #fff;
+  color: var(--on-accent);
   cursor: pointer;
   padding: 0;
 }
@@ -181,7 +181,7 @@
 }
 .onboarding__chip--active {
   background: var(--accent-light);
-  color: var(--accent);
+  color: var(--accent-text);
   border-color: var(--accent);
 }
 
@@ -211,7 +211,7 @@
   border: none;
   font-size: 15px;
   font-weight: 700;
-  color: #fff;
+  color: var(--on-accent);
   cursor: pointer;
   font-family: inherit;
   transition: background 0.2s;

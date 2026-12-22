@@ -37,7 +37,7 @@
 .match-popup__name {
   font-size: 16px;
   font-weight: 600;
-  color: var(--accent);
+  color: var(--accent-text);
   margin-top: -6px;
 }
 .match-popup__text {
@@ -58,7 +58,7 @@
 }
 .match-popup__btn--primary {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   margin-top: 4px;
   box-shadow:
     0 8px 24px color-mix(in srgb, var(--accent) 40%, transparent),

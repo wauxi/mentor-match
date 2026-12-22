@@ -102,7 +102,7 @@
   width: 42px;
   height: 26px;
   border-radius: 13px;
-  background: var(--bg-soft);
+  background: var(--track);
   position: relative;
   transition: background 0.2s ease;
   flex-shrink: 0;

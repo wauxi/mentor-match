@@ -134,7 +134,7 @@
 }
 .profile-view__tag {
   background: var(--accent-light);
-  color: var(--accent);
+  color: var(--accent-text);
   border-radius: 20px;
   padding: 5px 12px;
   font-size: 13px;
@@ -187,4 +187,7 @@
 }
 .profile-view__status--error {
   color: var(--error);
+}
+[data-theme="dark"] .profile-view__avatar {
+  background: rgba(255, 255, 255, 0.16);
 }

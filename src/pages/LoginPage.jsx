@@ -28,8 +28,8 @@ function Spinner() {
   return (
     <span style={{
       display: 'inline-block', width: 16, height: 16,
-      border: '2px solid rgba(255,255,255,0.35)',
-      borderTopColor: '#fff',
+      border: '2px solid color-mix(in srgb, currentColor 35%, transparent)',
+      borderTopColor: 'currentColor',
       borderRadius: '50%',
       animation: 'spin 0.7s linear infinite',
     }} />
@@ -268,7 +268,7 @@ export default function LoginPage() {
       alignItems: 'center',
       justifyContent: 'center',
       padding: '24px 16px',
-      background: 'oklch(0.985 0.002 240)',
+      background: 'var(--shell-bg)',
     }}>
       <div style={{
         width: '100%',
@@ -324,7 +324,7 @@ export default function LoginPage() {
                 fontSize: 14,
                 fontWeight: 700,
                 background: 'var(--accent)',
-                color: '#fff',
+                color: 'var(--on-accent)',
                 border: 'none',
                 borderRadius: 10,
                 padding: '13px 0',
@@ -355,7 +355,7 @@ export default function LoginPage() {
               style={{
                 fontFamily: 'inherit',
                 fontSize: 13, fontWeight: 400,
-                color: 'var(--accent)',
+                color: 'var(--accent-text)',
                 background: 'none', border: 'none',
                 cursor: 'pointer', padding: 0,
               }}>

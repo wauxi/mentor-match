@@ -1,5 +1,8 @@
 :root {
   --accent-light: #eaedff;
+  --accent-text: #3f56cf; /* accent for small text on light surfaces */
+  --on-accent: #fff; /* text and icons on top of --accent */
+  --track: #c9cede; /* switched-off toggle, unfilled progress */
   --success-light: #e6f4ee;
   --error-light: #fff0f0;
   --border: #e8ebed;
@@ -26,14 +29,17 @@
   --bg-soft: #1a1f2b;
   --bg-card: #1a1f2b;
   --text: #f0f2f7;
-  --text-light: #7a8499;
+  --text-light: #929cb1;
   --accent: #9aaeff;
   --accent-light: #9aaeff2e;
+  --accent-text: #9aaeff;
+  --on-accent: #0e1118;
+  --track: #3a4256;
   --success: #5dd9a8;
   --success-light: #5dd9a829;
   --error: #ff7a7a;
   --error-light: #ff7a7a29;
-  --muted: #7a8499;
+  --muted: #929cb1;
   --border: #ffffff14;
 
   --glass-bg: #1c202c8c;

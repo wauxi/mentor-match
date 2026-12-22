@@ -11,6 +11,7 @@ import {
 import { getFeed, getFeedV2, getMyProfile, submitSwipe } from '../utils/api'
 import { rankFeed } from '../utils/matching'
 import { useAuth } from '../context/useAuth'
+import { useLanguage } from '../context/useLanguage'
 import ProfileSheet from '../sections/ProfileSheet'
 import MatchPopup from '../sections/MatchPopup'
 import SwipeCard from '../sections/SwipeCard'
@@ -118,6 +119,7 @@ function FeedMessage({ icon: Icon, title, hint, action, onAction }) {
 
 export default function SwipePage() {
   const { user, userRole, isDemo } = useAuth()
+  const { lang, t } = useLanguage()
   const navigate = useNavigate()
   const [cachedSwipeState] = useState(() => readSwipeCache(user.id))
   const cachedFilters = readFiltersCache(user.id)
@@ -146,7 +148,7 @@ export default function SwipePage() {
     const el = algo === 'ai' ? aiChipRef.current : ruleChipRef.current
     if (!el) return
     setAlgoThumb({ left: el.offsetLeft, width: el.offsetWidth })
-  }, [algo])
+  }, [algo, lang])
 
   const suppressSheetOpenFor = useCallback((ms) => {
     suppressSheetOpenRef.current = true
@@ -238,7 +240,8 @@ export default function SwipePage() {
           setMatchPopup(true)
         }
       } else {
-        setError(swipeResult.reason?.message ?? 'Ошибка свайпа')
+        console.error(swipeResult.reason)
+        setError('feed.swipeError')
       }
     },
     [candidate, isSwiping, suppressSheetOpenFor, x, userRole, user.id],
@@ -293,13 +296,13 @@ export default function SwipePage() {
       {/* Floating glass header */}
       <div className="swipe__header glass">
         <div>
-          <h1 className="swipe__header-title">Лента</h1>
+          <h1 className="swipe__header-title">{t('nav.feed')}</h1>
           {remaining > 0 && (
-            <div className="swipe__header-count">{remaining} кандидатов</div>
+            <div className="swipe__header-count">{t('feed.count', { count: remaining })}</div>
           )}
         </div>
         <div className="swipe__header-actions">
-          <div className="swipe__algo" role="tablist" aria-label="Алгоритм">
+          <div className="swipe__algo" role="tablist" aria-label={t('feed.algorithm')}>
             <span
               className="swipe__algo-thumb"
               aria-hidden="true"
@@ -313,7 +316,7 @@ export default function SwipePage() {
               className={'swipe__algo-chip' + (algo === 'rule' ? ' swipe__algo-chip--active' : '')}
               onClick={() => handleAlgoChange('rule')}
             >
-              Классический
+              {t('feed.classic')}
             </button>
             <button
               ref={aiChipRef}
@@ -333,7 +336,7 @@ export default function SwipePage() {
               (showFilters ? ' swipe__filter-btn--active' : '')
             }
             onClick={() => setShowFilters((s) => !s)}
-            aria-label="Фильтры"
+            aria-label={t('feed.filters')}
           >
             <Filter size={16} strokeWidth={2} />
             {filtersActive && !showFilters && <span className="swipe__filter-dot" />}
@@ -349,41 +352,37 @@ export default function SwipePage() {
         />
       )}
 
-      {error && <p className="swipe__error">{error}</p>}
+      {error && <p className="swipe__error">{t(error)}</p>}
 
       {/* Card layer */}
       <div className="swipe__card-layer">
         {loading ? (
           <div className="swipe__loading">
             <div className="loading-spinner" />
-            <p>Подбираем кандидатов…</p>
+            <p>{t('feed.loading')}</p>
           </div>
         ) : loadError === 'ai_unavailable' ? (
           <FeedMessage
             icon={Sparkles}
-            title={isDemo ? 'AI-подбор не входит в демо' : 'AI-подбор ещё не готов'}
-            hint={
-              isDemo
-                ? 'Он работает с базой настоящих профилей. Здесь можно посмотреть обычный подбор.'
-                : 'Мы ещё не обработали ваш профиль. Пока можно выбрать из обычного подбора.'
-            }
-            action="Показать обычный подбор"
+            title={t(isDemo ? 'feed.ai.demoTitle' : 'feed.ai.title')}
+            hint={t(isDemo ? 'feed.ai.demoHint' : 'feed.ai.hint')}
+            action={t('feed.ai.action')}
             onAction={() => handleAlgoChange('rule')}
           />
         ) : loadError ? (
           <FeedMessage
             icon={WifiOff}
-            title="Не получилось загрузить ленту"
-            hint="Проверьте интернет и попробуйте ещё раз"
-            action="Попробовать снова"
+            title={t('feed.failed.title')}
+            hint={t('feed.failed.hint')}
+            action={t('feed.failed.action')}
             onAction={reloadFeed}
           />
         ) : !candidate ? (
           <FeedMessage
             icon={Users}
-            title="Кандидаты закончились"
-            hint={filtersActive ? 'Попробуйте смягчить фильтры' : 'Загляните позже — появятся новые'}
-            action={filtersActive ? 'Сбросить фильтры' : 'Обновить ленту'}
+            title={t('feed.empty.title')}
+            hint={t(filtersActive ? 'feed.empty.filteredHint' : 'feed.empty.hint')}
+            action={t(filtersActive ? 'feed.empty.filteredAction' : 'feed.empty.action')}
             onAction={filtersActive ? () => handleFiltersChange({ ...FEED_FILTER_DEFAULTS }) : reloadFeed}
           />
         ) : (
@@ -423,7 +422,7 @@ export default function SwipePage() {
             className="swipe__action"
             onClick={() => handleSwipeAction('left')}
             disabled={isSwiping}
-            aria-label="Пропустить"
+            aria-label={t('feed.pass')}
           >
             <X size={24} strokeWidth={2.2} />
           </button>
@@ -432,7 +431,7 @@ export default function SwipePage() {
             className="swipe__action swipe__action--info"
             onClick={() => setShowSheet(true)}
             disabled={isSwiping}
-            aria-label="Подробнее"
+            aria-label={t('feed.details')}
           >
             <Info size={18} strokeWidth={2} />
           </button>
@@ -441,7 +440,7 @@ export default function SwipePage() {
             className="swipe__action swipe__action--like"
             onClick={() => handleSwipeAction('right')}
             disabled={isSwiping}
-            aria-label="Нравится"
+            aria-label={t('feed.like')}
           >
             <Heart size={24} fill="#fff" strokeWidth={0} />
           </button>

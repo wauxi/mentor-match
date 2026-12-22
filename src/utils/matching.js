@@ -6,13 +6,6 @@ const WEIGHTS = {
   format: 10,
 }
 
-const FORMAT_LABELS_RU = {
-  online: 'онлайн',
-  offline: 'офлайн',
-  hybrid: 'гибрид',
-  any: 'любой формат',
-}
-
 function normalizeFormat(value) {
   const v = normalizeText(value)
   if (!v) return null
@@ -108,16 +101,18 @@ export function scoreCandidate(myProfile, candidate) {
   let categoryScore = 0
   if (isRelevantCategory(myProfile, candidate)) {
     categoryScore = 1
-    reasons.push(`Совпадает категория: ${candidate.industry}`)
+    reasons.push({ key: 'reason.industry', params: { value: candidate.industry } })
   }
 
   const myTags = buildSet(toArray(myProfile?.tags))
   const candidateTags = buildSet(toArray(candidate?.tags))
   const tagScore = jaccard(myTags, candidateTags)
   if (tagScore > 0) {
-    const commonTags = [...myTags].filter((tag) => candidateTags.has(tag)).slice(0, 3)
+    const commonTags = toArray(candidate?.tags)
+      .filter((tag) => myTags.has(normalizeText(tag)))
+      .slice(0, 3)
     if (commonTags.length) {
-      reasons.push(`Общие теги: ${commonTags.join(', ')}`)
+      reasons.push({ key: 'reason.tags', params: { value: commonTags.join(', ') } })
     }
   }
 
@@ -130,7 +125,7 @@ export function scoreCandidate(myProfile, candidate) {
     ? Math.min(1, matchedKeywords.length / Math.min(goalKeywords.length, 3))
     : 1
   if (goalScore > 0) {
-    reasons.push('Кандидат релевантен вашей цели')
+    reasons.push({ key: 'reason.goal' })
   }
 
   const myLevel = levelToNumber(myProfile?.current_level)
@@ -145,9 +140,9 @@ export function scoreCandidate(myProfile, candidate) {
   else levelScore = 0
 
   if (levelScore >= 0.9) {
-    reasons.push('Идеальная разница в уровне')
+    reasons.push({ key: 'reason.levelIdeal' })
   } else if (levelScore >= 0.6) {
-    reasons.push('Близкий уровень взаимодействия')
+    reasons.push({ key: 'reason.levelClose' })
   }
 
   const formatScore = formatCompatibility(myProfile?.format, candidate?.format)
@@ -155,9 +150,9 @@ export function scoreCandidate(myProfile, candidate) {
     const myFmt = normalizeFormat(myProfile?.format)
     const candFmt = normalizeFormat(candidate?.format)
     if (myFmt && candFmt && myFmt === candFmt) {
-      reasons.push(`Совпадает формат: ${FORMAT_LABELS_RU[myFmt]}`)
+      reasons.push({ key: 'reason.formatSame', params: { value: myFmt } })
     } else if (candFmt) {
-      reasons.push(`Совместимый формат: ${FORMAT_LABELS_RU[candFmt]}`)
+      reasons.push({ key: 'reason.formatCompatible', params: { value: candFmt } })
     }
   }
 

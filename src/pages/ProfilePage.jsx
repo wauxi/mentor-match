@@ -1,17 +1,21 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { getProfile } from '../utils/api'
+import { useLanguage } from '../context/useLanguage'
 import {
+  commitmentLabel,
+  copyRole,
+  formatLabel,
   getInitials,
   getProfileColor,
-  ROLE_LABELS,
-  ROLE_COPY,
+  industryLabel,
   normalizeAvatarUrl,
-  resolveFormatLabel,
-  resolveUrgencyLabel,
+  roleLabel,
+  urgencyLabel,
 } from '../utils/ui'
 
 export default function ProfilePage() {
+  const { t } = useLanguage()
   const { id } = useParams()
   const [profile, setProfile] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -28,7 +32,8 @@ export default function ProfilePage() {
         setProfile(data)
         setAvatarLoadFailed(false)
       } catch (err) {
-        setError(err.message)
+        console.error(err)
+        setError('profile.failed')
       } finally {
         setLoading(false)
       }
@@ -39,7 +44,7 @@ export default function ProfilePage() {
   if (loading) {
     return (
       <div className="profile-view">
-        <div className="profile-view__status">Загрузка профиля…</div>
+        <div className="profile-view__status">{t('profile.loading')}</div>
       </div>
     )
   }
@@ -47,8 +52,8 @@ export default function ProfilePage() {
   if (!profile) {
     return (
       <div className="profile-view">
-        {error && <div className="profile-view__status profile-view__status--error">{error}</div>}
-        <div className="profile-view__status">Профиль недоступен.</div>
+        {error && <div className="profile-view__status profile-view__status--error">{t(error)}</div>}
+        {!error && <div className="profile-view__status">{t('profile.unavailable')}</div>}
       </div>
     )
   }
@@ -56,13 +61,13 @@ export default function ProfilePage() {
   const avatarUrl = normalizeAvatarUrl(profile.avatar_url)
   const showAvatarImage = avatarUrl && !avatarLoadFailed
   const profileColor = profile.color || getProfileColor(profile.id ?? id)
-  const copy = ROLE_COPY[profile.role] ?? ROLE_COPY.mentee
+  const copy = copyRole(profile.role)
 
   const params = [
-    profile.format && ['Формат', resolveFormatLabel(profile.format)],
-    profile.availability > 0 && ['Часов в неделю', profile.availability],
-    profile.urgency && ['Срочность', resolveUrgencyLabel(profile.urgency)],
-    profile.commitment && ['Период', profile.commitment],
+    profile.format && [t('profile.format'), formatLabel(t, profile.format)],
+    profile.availability > 0 && [t('profile.hoursPerWeek'), profile.availability],
+    profile.urgency && [t('profile.urgency'), urgencyLabel(t, profile.urgency)],
+    profile.commitment && [t('profile.duration'), commitmentLabel(t, profile.commitment)],
   ].filter(Boolean)
 
   return (
@@ -88,29 +93,29 @@ export default function ProfilePage() {
           </div>
 
           <div className="profile-view__hero-text">
-            <h1 className="profile-view__name">{profile.name ?? 'Без имени'}</h1>
+            <h1 className="profile-view__name">{profile.name ?? t('common.noName')}</h1>
             <p className="profile-view__meta">
-              {ROLE_LABELS[profile.role] ?? profile.role}
-              {profile.industry && ` · ${profile.industry}`}
+              {roleLabel(t, profile.role)}
+              {profile.industry && ` · ${industryLabel(t, profile.industry)}`}
               {profile.current_level && ` · ${profile.current_level}`}
             </p>
           </div>
         </section>
 
-        {error && <div className="profile-view__status profile-view__status--error">{error}</div>}
+        {error && <div className="profile-view__status profile-view__status--error">{t(error)}</div>}
 
         {/* Content */}
         <div className="profile-view__content">
           {profile.bio && (
             <section className="glass profile-view__section">
-              <h2 className="profile-view__section-title">О себе</h2>
+              <h2 className="profile-view__section-title">{t('profile.about')}</h2>
               <p className="profile-view__bio">{profile.bio}</p>
             </section>
           )}
 
           {profile.tags?.length > 0 && (
             <section className="glass profile-view__section">
-              <h2 className="profile-view__section-title">Навыки</h2>
+              <h2 className="profile-view__section-title">{t('profile.skills')}</h2>
               <div className="profile-view__tags">
                 {profile.tags.map((tag) => (
                   <span key={tag} className="profile-view__tag">{tag}</span>
@@ -121,7 +126,7 @@ export default function ProfilePage() {
 
           {params.length > 0 && (
             <section className="glass profile-view__section">
-              <h2 className="profile-view__section-title">Параметры</h2>
+              <h2 className="profile-view__section-title">{t('profile.details')}</h2>
               <div className="profile-view__rows">
                 {params.map(([label, value]) => (
                   <div key={label} className="profile-view__row">
@@ -135,16 +140,16 @@ export default function ProfilePage() {
 
           {(profile.goal || profile.request) && (
             <section className="glass profile-view__section">
-              <h2 className="profile-view__section-title">Цели</h2>
+              <h2 className="profile-view__section-title">{t('profile.goals')}</h2>
               {profile.goal && (
                 <div className="profile-view__goal-block">
-                  <p className="profile-view__goal-label">{copy.goalLabel}</p>
+                  <p className="profile-view__goal-label">{t(`profile.${copy}.goal`)}</p>
                   <p className="profile-view__goal-text">{profile.goal}</p>
                 </div>
               )}
               {profile.request && (
                 <div className="profile-view__goal-block">
-                  <p className="profile-view__goal-label">{copy.requestLabel}</p>
+                  <p className="profile-view__goal-label">{t(`profile.${copy}.request`)}</p>
                   <p className="profile-view__goal-text">{profile.request}</p>
                 </div>
               )}

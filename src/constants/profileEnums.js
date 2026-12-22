@@ -63,62 +63,28 @@ export function normalizeUrgency(value, { fallback = DEFAULT_URGENCY } = {}) {
   return fallback
 }
 
+// Подписи — ключи переводов из src/i18n
 export const PROFILE_FORMAT_OPTIONS = [
-  { value: 'online', label: 'Онлайн' },
-  { value: 'offline', label: 'Офлайн' },
-  { value: 'hybrid', label: 'Гибридно' },
+  { value: 'online', label: 'format.online' },
+  { value: 'offline', label: 'format.offline' },
+  { value: 'hybrid', label: 'format.hybrid' },
 ]
 
-export const PROFILE_URGENCY_OPTIONS = [
-  { value: 'high', label: 'Срочно' },
-  { value: 'medium', label: 'В течение месяца' },
-  { value: 'low', label: 'Не горит' },
+// В базе срок хранится русским текстом, поэтому value менять нельзя
+export const COMMITMENT_OPTIONS = [
+  { value: '1 месяц', label: 'commitment.month1' },
+  { value: '3 месяца', label: 'commitment.month3' },
+  { value: '6 месяцев', label: 'commitment.month6' },
+  { value: '1 год', label: 'commitment.year1' },
+  { value: 'Бессрочно', label: 'commitment.open' },
 ]
-
-export const PROFILE_FORMAT_LABELS = {
-  online: 'Онлайн',
-  offline: 'Офлайн',
-  hybrid: 'Гибридно',
-  any: 'Любой',
-}
-
-export const PROFILE_FORMAT_LABELS_SHORT = {
-  online: 'Онлайн',
-  offline: 'Офлайн',
-  hybrid: 'Гибрид',
-  any: 'Любой',
-}
-
-export const URGENCY_LABELS = {
-  low: 'Не горит',
-  medium: 'В течение месяца',
-  high: 'Срочно',
-}
-
-export function getProfileFormatLabel(value, { short = false, fallback = '—' } = {}) {
-  const normalized = normalizeProfileFormat(value, { fallback: null })
-  if (!normalized) return fallback
-  return (short ? PROFILE_FORMAT_LABELS_SHORT : PROFILE_FORMAT_LABELS)[normalized] ?? fallback
-}
 
 export const FEED_FILTER_FORMAT_OPTIONS = [
-  { value: null, label: 'Все' },
-  { value: 'online', label: 'Онлайн' },
-  { value: 'offline', label: 'Офлайн' },
-  { value: 'hybrid', label: 'Гибридно' },
+  { value: null, label: 'filters.all' },
+  ...PROFILE_FORMAT_OPTIONS,
 ]
 
 export const FEED_FILTER_COMMITMENT_OPTIONS = [
-  { value: null, label: 'Любой' },
-  { value: '1 месяц', label: '1 месяц' },
-  { value: '3 месяца', label: '3 месяца' },
-  { value: '6 месяцев', label: '6 месяцев' },
-  { value: '1 год', label: '1 год' },
-  { value: 'Бессрочно', label: 'Бессрочно' },
+  { value: null, label: 'filters.any' },
+  ...COMMITMENT_OPTIONS,
 ]
-
-export function getUrgencyLabel(value, { fallback = '—' } = {}) {
-  const normalized = normalizeUrgency(value, { fallback: null })
-  if (!normalized) return fallback
-  return URGENCY_LABELS[normalized] ?? fallback
-}

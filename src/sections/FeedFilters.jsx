@@ -3,14 +3,16 @@ import {
   FEED_FILTER_FORMAT_OPTIONS,
   FEED_FILTER_COMMITMENT_OPTIONS,
 } from '../constants/profileEnums'
+import { useLanguage } from '../context/useLanguage'
 import { FEED_FILTER_DEFAULTS, hasActiveFilters } from '../constants/feedFilters'
 
 const GROUPS = [
-  { key: 'format', label: 'Формат', options: FEED_FILTER_FORMAT_OPTIONS },
-  { key: 'commitment', label: 'Срок сотрудничества', options: FEED_FILTER_COMMITMENT_OPTIONS },
+  { key: 'format', label: 'profile.format', options: FEED_FILTER_FORMAT_OPTIONS },
+  { key: 'commitment', label: 'profile.duration', options: FEED_FILTER_COMMITMENT_OPTIONS },
 ]
 
 export default function FeedFilters({ filters, onChange, onClose }) {
+  const { t } = useLanguage()
   const [visible, setVisible] = useState(false)
 
   useEffect(() => {
@@ -37,7 +39,7 @@ export default function FeedFilters({ filters, onChange, onClose }) {
       <div className="feed-filters__panel glass">
         {GROUPS.map(({ key, label, options }) => (
           <div key={key} className="feed-filters__group">
-            <div className="feed-filters__group-label">{label}</div>
+            <div className="feed-filters__group-label">{t(label)}</div>
             <div className="feed-filters__chips">
               {options.map((opt) => {
                 const active = (filters?.[key] ?? null) === opt.value
@@ -51,7 +53,7 @@ export default function FeedFilters({ filters, onChange, onClose }) {
                     }
                     onClick={() => setValue(key, opt.value)}
                   >
-                    {opt.label}
+                    {t(opt.label)}
                   </button>
                 )
               })}
@@ -65,7 +67,7 @@ export default function FeedFilters({ filters, onChange, onClose }) {
             onClick={reset}
             disabled={!hasActiveFilters(filters)}
           >
-            Сбросить всё
+            {t('filters.reset')}
           </button>
         </div>
       </div>

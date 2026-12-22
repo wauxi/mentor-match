@@ -1,8 +1,10 @@
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/useAuth'
+import { useLanguage } from '../context/useLanguage'
 
 export default function DemoBar() {
   const { signOut } = useAuth()
+  const { t } = useLanguage()
   const navigate = useNavigate()
 
   const onExit = async () => {
@@ -12,9 +14,9 @@ export default function DemoBar() {
 
   return (
     <div className="demo-bar">
-      <span>Демо: люди вымышлены</span>
+      <span>{t('demo.bar')}</span>
       <button type="button" className="demo-bar__exit" onClick={onExit}>
-        Выйти
+        {t('demo.exit')}
       </button>
     </div>
   )

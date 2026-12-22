@@ -1,11 +1,12 @@
 // Замена Supabase в демо-режиме: те же функции, что в api.js, но данные
 // вымышленные и хранятся только в этой вкладке. В базу ничего не уходит.
 import { DEMO_CANDIDATES, DEMO_ME } from '../constants/demoProfiles'
+import { getInitialLang } from '../i18n/lang'
 import { DEMO_USER } from './demoMode'
 
 const STATE_KEY = `demo_state_${DEMO_USER.id}`
 const INITIAL_STATE = {
-  me: { ...DEMO_ME, id: DEMO_USER.id, onboarding_completed: true },
+  me: null, // анкета, если её изменили в демо
   swipes: {}, // id кандидата → 'like' | 'pass'
   matches: [], // { id, user1_id, user2_id, created_at }
 }
@@ -22,15 +23,19 @@ function writeState(state) {
   sessionStorage.setItem(STATE_KEY, JSON.stringify(state))
 }
 
-function toProfile(candidate) {
-  const profile = { ...candidate }
+// Собирает профиль на текущем языке
+function toProfile({ text, ...profile }) {
   delete profile.likesBack
-  return profile
+  return { ...profile, ...text[getInitialLang()] }
+}
+
+function getMe(state) {
+  return state.me ?? { ...toProfile(DEMO_ME), id: DEMO_USER.id, onboarding_completed: true }
 }
 
 export async function getFeed(limit, offset, filters = {}) {
   const state = readState()
-  const pool = DEMO_CANDIDATES.filter((c) => c.role !== state.me.role)
+  const pool = DEMO_CANDIDATES.filter((c) => c.role !== getMe(state).role)
 
   // Просмотрели всех — возвращаем пропущенных, чтобы демо можно было листать дальше
   let swipes = state.swipes
@@ -77,7 +82,7 @@ export async function getProfile(profileId) {
 }
 
 export async function getMyProfile() {
-  return readState().me
+  return getMe(readState())
 }
 
 export async function saveMyProfile(payload) {

@@ -3,14 +3,7 @@ import {
   FEED_FILTER_FORMAT_OPTIONS,
   FEED_FILTER_COMMITMENT_OPTIONS,
 } from '../constants/profileEnums'
-
-export const FEED_FILTER_DEFAULTS = { format: null, commitment: null }
-
-export function hasActiveFilters(filters) {
-  return Object.keys(FEED_FILTER_DEFAULTS).some(
-    (k) => filters?.[k] !== FEED_FILTER_DEFAULTS[k],
-  )
-}
+import { FEED_FILTER_DEFAULTS, hasActiveFilters } from '../constants/feedFilters'
 
 const GROUPS = [
   { key: 'format', label: 'Формат', options: FEED_FILTER_FORMAT_OPTIONS },

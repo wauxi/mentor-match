@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useId } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/useAuth'
 
@@ -61,16 +61,21 @@ function Toast({ msg, type, onDone }) {
 
 function Field({ label, type, value, onChange, placeholder, error, autoFocus }) {
   const [showPw, setShowPw] = useState(false)
+  const id = useId()
+  const errorId = `${id}-error`
   const isPw = type === 'password'
   const inputType = isPw ? (showPw ? 'text' : 'password') : type
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-      <label style={{
+      <label htmlFor={id} style={{
         fontSize: 12, fontWeight: 700, letterSpacing: '0.05em',
         textTransform: 'uppercase', color: 'var(--muted)',
       }}>{label}</label>
       <div style={{ position: 'relative' }}>
         <input
+          id={id}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? errorId : undefined}
           type={inputType}
           value={value}
           onChange={onChange}
@@ -95,6 +100,7 @@ function Field({ label, type, value, onChange, placeholder, error, autoFocus }) 
         {isPw && (
           <button
             type="button"
+            aria-label={showPw ? 'Скрыть пароль' : 'Показать пароль'}
             onClick={() => setShowPw(v => !v)}
             style={{
               position: 'absolute', right: 11, top: '50%',
@@ -109,7 +115,7 @@ function Field({ label, type, value, onChange, placeholder, error, autoFocus }) 
         )}
       </div>
       {error && (
-        <span style={{
+        <span id={errorId} style={{
           fontSize: 12, color: 'var(--error)', fontWeight: 300,
           animation: 'slideDown 0.15s ease',
         }}>{error}</span>
@@ -154,7 +160,7 @@ function ModeSwitcher({ mode, setMode }) {
 }
 
 export default function LoginPage() {
-  const { user, loading, profileComplete, signIn, signUp } = useAuth()
+  const { user, loading, profileComplete, signIn, signUp, startDemo } = useAuth()
   const navigate = useNavigate()
 
   const [mode, setMode] = useState('login')
@@ -182,6 +188,11 @@ export default function LoginPage() {
     setEmailErr('')
     setPwErr('')
     setFormKey(k => k + 1)
+  }
+
+  const openDemo = () => {
+    startDemo()
+    navigate('/swipe')
   }
 
   const validate = () => {
@@ -343,6 +354,29 @@ export default function LoginPage() {
             </button>
           </p>
         </div>
+
+        <button
+          type="button"
+          onClick={openDemo}
+          style={{
+            marginTop: 16,
+            width: '100%',
+            fontSize: 14, fontWeight: 700,
+            color: 'var(--text)',
+            background: 'var(--accent-light)',
+            border: '1px solid var(--accent)',
+            borderRadius: 10,
+            padding: '13px 0',
+            cursor: 'pointer',
+          }}>
+          Посмотреть демо
+        </button>
+        <p style={{
+          marginTop: 8, textAlign: 'center',
+          fontSize: 13, color: 'var(--muted)',
+        }}>
+          Без регистрации, с вымышленными профилями
+        </p>
       </div>
 
       {toast && (

@@ -55,18 +55,14 @@ export default function OnboardingPage() {
   const goalRef = useRef(null)
   const requestRef = useRef(null)
 
-  const fieldRefs = {
-    role: useRef(null),
-    name: useRef(null),
-    goal: useRef(null),
-    request: useRef(null),
-    industry: useRef(null),
-    level: useRef(null),
-    format: useRef(null),
-    availability: useRef(null),
-    skills: useRef(null),
-    commitment: useRef(null),
-  }
+  const roleRef = useRef(null)
+  const nameRef = useRef(null)
+  const industryRef = useRef(null)
+  const levelRef = useRef(null)
+  const formatRef = useRef(null)
+  const availabilityRef = useRef(null)
+  const skillsRef = useRef(null)
+  const commitmentRef = useRef(null)
 
   const [profileLoading, setProfileLoading] = useState(true)
   const [step, setStep] = useState(1)
@@ -218,7 +214,19 @@ export default function OnboardingPage() {
   const scrollToFirstError = (errors, stepNum) => {
     const firstKey = STEP_FIELD_ORDER[stepNum].find((k) => errors[k])
     if (!firstKey) return
-    const el = fieldRefs[firstKey]?.current
+    const fieldRefs = {
+      role: roleRef,
+      name: nameRef,
+      goal: goalRef,
+      request: requestRef,
+      industry: industryRef,
+      level: levelRef,
+      format: formatRef,
+      availability: availabilityRef,
+      skills: skillsRef,
+      commitment: commitmentRef,
+    }
+    const el = fieldRefs[firstKey].current
     if (!el) return
     el.scrollIntoView({ behavior: 'smooth', block: 'center' })
     if (typeof el.focus === 'function' && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')) {
@@ -355,7 +363,7 @@ export default function OnboardingPage() {
             </div>
 
             {/* Role */}
-            <div className="onboarding__field" ref={fieldRefs.role}>
+            <div className="onboarding__field" ref={roleRef}>
               <span className="onboarding__field-label">Я являюсь</span>
               <div
                 className={
@@ -389,9 +397,10 @@ export default function OnboardingPage() {
 
             {/* Name */}
             <div className="onboarding__field">
-              <span className="onboarding__field-label">Имя</span>
+              <label htmlFor="onboarding-name" className="onboarding__field-label">Имя</label>
               <input
-                ref={fieldRefs.name}
+                ref={nameRef}
+                id="onboarding-name"
                 className={
                   'onboarding__input' + (fieldErrors.name ? ' onboarding__input--error' : '')
                 }
@@ -415,11 +424,12 @@ export default function OnboardingPage() {
 
             {/* Bio */}
             <div className="onboarding__field">
-              <span className="onboarding__field-label">
+              <label htmlFor="onboarding-bio" className="onboarding__field-label">
                 О себе <span className="onboarding__field-label-muted">(необязательно)</span>
-              </span>
+              </label>
               <textarea
                 ref={bioRef}
+                id="onboarding-bio"
                 rows={3}
                 className="onboarding__input onboarding__input--textarea"
                 placeholder="Расскажите о своём опыте..."
@@ -439,9 +449,10 @@ export default function OnboardingPage() {
             </h1>
 
             <div className="onboarding__field">
-              <span className="onboarding__field-label">{copy.goalLabel}</span>
+              <label htmlFor="onboarding-goal" className="onboarding__field-label">{copy.goalLabel}</label>
               <textarea
-                ref={(el) => { goalRef.current = el; fieldRefs.goal.current = el }}
+                ref={goalRef}
+                id="onboarding-goal"
                 rows={4}
                 className={
                   'onboarding__input onboarding__input--textarea' +
@@ -464,9 +475,10 @@ export default function OnboardingPage() {
             </div>
 
             <div className="onboarding__field">
-              <span className="onboarding__field-label">{copy.requestLabel}</span>
+              <label htmlFor="onboarding-request" className="onboarding__field-label">{copy.requestLabel}</label>
               <textarea
-                ref={(el) => { requestRef.current = el; fieldRefs.request.current = el }}
+                ref={requestRef}
+                id="onboarding-request"
                 rows={4}
                 className={
                   'onboarding__input onboarding__input--textarea' +
@@ -488,7 +500,7 @@ export default function OnboardingPage() {
               )}
             </div>
 
-            <div className="onboarding__field" ref={fieldRefs.industry}>
+            <div className="onboarding__field" ref={industryRef}>
               <span className="onboarding__field-label">Индустрия</span>
               <div
                 className={
@@ -518,7 +530,7 @@ export default function OnboardingPage() {
               )}
             </div>
 
-            <div className="onboarding__field" ref={fieldRefs.level}>
+            <div className="onboarding__field" ref={levelRef}>
               <span className="onboarding__field-label">Уровень</span>
               <div
                 className={
@@ -553,7 +565,7 @@ export default function OnboardingPage() {
           <div className="onboarding__step" key="step3">
             <h1 className="onboarding__heading">Параметры подбора</h1>
 
-            <div className="onboarding__field" ref={fieldRefs.format}>
+            <div className="onboarding__field" ref={formatRef}>
               <span className="onboarding__field-label">Формат</span>
               <div
                 className={
@@ -583,9 +595,10 @@ export default function OnboardingPage() {
             </div>
 
             <div className="onboarding__field">
-              <span className="onboarding__field-label">Часов в неделю</span>
+              <label htmlFor="onboarding-availability" className="onboarding__field-label">Часов в неделю</label>
               <input
-                ref={fieldRefs.availability}
+                ref={availabilityRef}
+                id="onboarding-availability"
                 className={
                   'onboarding__input' +
                   (availabilityError || fieldErrors.availability ? ' onboarding__input--error' : '')
@@ -644,7 +657,7 @@ export default function OnboardingPage() {
               )}
             </div>
 
-            <div className="onboarding__field" ref={fieldRefs.skills}>
+            <div className="onboarding__field" ref={skillsRef}>
               <span className="onboarding__field-label">
                 Навыки
                 {skills.length > 0 && (
@@ -675,7 +688,7 @@ export default function OnboardingPage() {
               )}
             </div>
 
-            <div className="onboarding__field" ref={fieldRefs.commitment}>
+            <div className="onboarding__field" ref={commitmentRef}>
               <span className="onboarding__field-label">Срок сотрудничества</span>
               <div
                 className={

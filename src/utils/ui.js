@@ -34,7 +34,7 @@ export function getProfileColor(seed) {
 
 export function normalizeAvatarUrl(avatarUrl) {
   if (!avatarUrl) return null
-  if (avatarUrl.startsWith('http')) return avatarUrl
+  if (/^(https?|blob):/.test(avatarUrl)) return avatarUrl
   return null
 }
 

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Filter, Heart, Info, Users, X } from 'lucide-react'
+import { Filter, Heart, Info, Sparkles, Users, WifiOff, X } from 'lucide-react'
 import {
   AnimatePresence,
   motion,
@@ -14,10 +14,8 @@ import { useAuth } from '../context/useAuth'
 import ProfileSheet from '../sections/ProfileSheet'
 import MatchPopup from '../sections/MatchPopup'
 import SwipeCard from '../sections/SwipeCard'
-import FeedFilters, {
-  FEED_FILTER_DEFAULTS,
-  hasActiveFilters,
-} from '../sections/FeedFilters'
+import FeedFilters from '../sections/FeedFilters'
+import { FEED_FILTER_DEFAULTS, hasActiveFilters } from '../constants/feedFilters'
 
 const getSwipeCacheKey = (userId) => `swipe_state_${userId}`
 const getFiltersCacheKey = (userId) => `swipe_filters_${userId}`
@@ -82,10 +80,46 @@ const writeFiltersCache = (userId, filters) => {
   }
 }
 
+async function requestFeed(userId, filters, algo) {
+  try {
+    const fetcher = algo === 'ai' ? getFeedV2 : getFeed
+    const [myProfile, data] = await Promise.all([
+      getMyProfile(userId),
+      fetcher(30, 0, filters),
+    ])
+    const feed =
+      algo === 'ai'
+        ? [...data].sort((a, b) => (b.semantic_score ?? 0) - (a.semantic_score ?? 0))
+        : rankFeed(myProfile, data)
+    return { feed, loadError: null }
+  } catch (err) {
+    const aiUnavailable = err?.message?.includes('embedding_missing')
+    if (!aiUnavailable) console.error(err)
+    return { feed: [], loadError: aiUnavailable ? 'ai_unavailable' : 'failed' }
+  }
+}
+
+function FeedMessage({ icon: Icon, title, hint, action, onAction }) {
+  return (
+    <div className="swipe__empty" role="status">
+      <div className="swipe__empty-icon">
+        <Icon size={32} strokeWidth={1.5} />
+      </div>
+      <div className="swipe__empty-text">
+        <div className="swipe__empty-title">{title}</div>
+        <div className="swipe__empty-hint">{hint}</div>
+      </div>
+      <button type="button" className="swipe__empty-btn" onClick={onAction}>
+        {action}
+      </button>
+    </div>
+  )
+}
+
 export default function SwipePage() {
-  const { user, userRole } = useAuth()
+  const { user, userRole, isDemo } = useAuth()
   const navigate = useNavigate()
-  const cachedSwipeState = readSwipeCache(user.id)
+  const [cachedSwipeState] = useState(() => readSwipeCache(user.id))
   const cachedFilters = readFiltersCache(user.id)
   const cachedAlgo = readAlgo(user.id)
   const [feed, setFeed] = useState(() => cachedSwipeState?.feed ?? [])
@@ -93,6 +127,7 @@ export default function SwipePage() {
   const [cardKey, setCardKey] = useState(() => cachedSwipeState?.cardKey ?? 0)
   const [loading, setLoading] = useState(() => !cachedSwipeState)
   const [error, setError] = useState('')
+  const [loadError, setLoadError] = useState(null) // null | 'ai_unavailable' | 'failed'
   const [matchPopup, setMatchPopup] = useState(false)
   const [matchedName, setMatchedName] = useState('')
   const [showSheet, setShowSheet] = useState(false)
@@ -100,7 +135,6 @@ export default function SwipePage() {
   const [filters, setFilters] = useState(() => cachedFilters ?? { ...FEED_FILTER_DEFAULTS })
   const [showFilters, setShowFilters] = useState(false)
   const [algo, setAlgo] = useState(cachedAlgo)
-  const myProfileRef = useRef(null)
   const suppressSheetOpenRef = useRef(false)
   const suppressTimerRef = useRef(null)
   const loadFeedTokenRef = useRef(0)
@@ -128,58 +162,42 @@ export default function SwipePage() {
     }
   }, [])
 
-  const loadFeed = useCallback(
-    async (nextFilters, nextAlgo = 'rule') => {
+  const fetchFeed = useCallback(
+    (nextFilters, nextAlgo) => {
       const token = ++loadFeedTokenRef.current
-      const requestUserId = user.id
-      setLoading(true)
-      setError('')
-      try {
-        const fetcher = nextAlgo === 'ai' ? getFeedV2 : getFeed
-        const [myProfile, data] = await Promise.all([
-          getMyProfile(requestUserId),
-          fetcher(30, 0, nextFilters),
-        ])
+      return requestFeed(user.id, nextFilters, nextAlgo).then((result) => {
+        // Пока ждали ответ, фильтры могли смениться: применяем только последний запрос
         if (token !== loadFeedTokenRef.current) return
-        myProfileRef.current = myProfile
-        const ranked =
-          nextAlgo === 'ai'
-            ? [...data].sort((a, b) => (b.semantic_score ?? 0) - (a.semantic_score ?? 0))
-            : rankFeed(myProfile, data)
-        setFeed(ranked)
+        setFeed(result.feed)
+        setLoadError(result.loadError)
         setIndex(0)
         setCardKey((k) => k + 1)
-      } catch (err) {
-        if (token !== loadFeedTokenRef.current) return
-        const msg = err?.message?.includes('embedding_missing')
-          ? 'AI-ранжирование недоступно: эмбеддинг профиля не рассчитан. Запустите скрипт scripts/embeddings/compute_embeddings.py.'
-          : err.message
-        setError(msg)
-        setFeed([])
-      } finally {
-        if (token === loadFeedTokenRef.current) setLoading(false)
-      }
+        setLoading(false)
+      })
     },
     [user.id],
   )
 
+  const loadFeed = useCallback(
+    (nextFilters, nextAlgo) => {
+      setLoading(true)
+      setError('')
+      setLoadError(null)
+      return fetchFeed(nextFilters, nextAlgo)
+    },
+    [fetchFeed],
+  )
+
   useEffect(() => {
-    if (cachedSwipeState) {
-      // myProfile нужен для повторного rankFeed при смене фильтров — подгружаем фоном
-      getMyProfile(user.id)
-        .then((p) => {
-          myProfileRef.current = p
-        })
-        .catch(() => {})
-      return
-    }
-    loadFeed(filters, algo)
+    if (cachedSwipeState) return
+    fetchFeed(filters, algo)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user.id, cachedSwipeState])
 
   useEffect(() => {
-    writeSwipeCache(user.id, { feed, index, cardKey })
-  }, [user.id, feed, index, cardKey])
+    // Не кэшируем пустую ленту, пока идёт загрузка или если она не удалась
+    if (!loading && !loadError) writeSwipeCache(user.id, { feed, index, cardKey })
+  }, [user.id, feed, index, cardKey, loading, loadError])
 
   const candidate = useMemo(() => feed[index] ?? null, [feed, index])
   const remaining = feed.length - index
@@ -199,6 +217,7 @@ export default function SwipePage() {
 
       suppressSheetOpenFor(650)
       setIsSwiping(true)
+      setError('')
       setShowSheet(false)
       const snap = candidate
 
@@ -339,19 +358,34 @@ export default function SwipePage() {
             <div className="loading-spinner" />
             <p>Подбираем кандидатов…</p>
           </div>
+        ) : loadError === 'ai_unavailable' ? (
+          <FeedMessage
+            icon={Sparkles}
+            title={isDemo ? 'AI-подбор не входит в демо' : 'AI-подбор ещё не готов'}
+            hint={
+              isDemo
+                ? 'Он работает с базой настоящих профилей. Здесь можно посмотреть обычный подбор.'
+                : 'Мы ещё не обработали ваш профиль. Пока можно выбрать из обычного подбора.'
+            }
+            action="Показать обычный подбор"
+            onAction={() => handleAlgoChange('rule')}
+          />
+        ) : loadError ? (
+          <FeedMessage
+            icon={WifiOff}
+            title="Не получилось загрузить ленту"
+            hint="Проверьте интернет и попробуйте ещё раз"
+            action="Попробовать снова"
+            onAction={reloadFeed}
+          />
         ) : !candidate ? (
-          <div className="swipe__empty">
-            <div className="swipe__empty-icon">
-              <Users size={32} strokeWidth={1.5} />
-            </div>
-            <div className="swipe__empty-text">
-              <div className="swipe__empty-title">Кандидаты закончились</div>
-              <div className="swipe__empty-hint">Загляните позже — появятся новые</div>
-            </div>
-            <button type="button" className="swipe__empty-btn" onClick={reloadFeed}>
-              Обновить ленту
-            </button>
-          </div>
+          <FeedMessage
+            icon={Users}
+            title="Кандидаты закончились"
+            hint={filtersActive ? 'Попробуйте смягчить фильтры' : 'Загляните позже — появятся новые'}
+            action={filtersActive ? 'Сбросить фильтры' : 'Обновить ленту'}
+            onAction={filtersActive ? () => handleFiltersChange({ ...FEED_FILTER_DEFAULTS }) : reloadFeed}
+          />
         ) : (
           <motion.div
             key={cardKey}

@@ -1,8 +1,10 @@
-import { supabase }
-from './supabase'
+import { supabase } from './supabase'
+import * as demoApi from './demoApi'
+import { isDemoMode } from './demoMode'
 import { normalizeProfileFormat } from '../constants/profileEnums'
 
 export async function getFeed(limit = 30, offset = 0, filters = {}) {
+  if (isDemoMode()) return demoApi.getFeed(limit, offset, filters)
   const { data, error } = await supabase.rpc('api_get_feed', {
     p_limit: limit,
     p_offset: offset,
@@ -14,6 +16,7 @@ export async function getFeed(limit = 30, offset = 0, filters = {}) {
 }
 
 export async function getFeedV2(limit = 30, offset = 0, filters = {}) {
+  if (isDemoMode()) return demoApi.getFeedV2()
   const { data, error } = await supabase.rpc('api_get_feed_v2', {
     p_limit: limit,
     p_offset: offset,
@@ -25,6 +28,7 @@ export async function getFeedV2(limit = 30, offset = 0, filters = {}) {
 }
 
 export async function submitSwipe(candidateId, direction) {
+  if (isDemoMode()) return demoApi.submitSwipe(candidateId, direction)
   const { data, error } = await supabase.rpc('api_submit_swipe', {
     p_to_user_id: candidateId,
     p_direction: direction,
@@ -34,6 +38,7 @@ export async function submitSwipe(candidateId, direction) {
 }
 
 export async function getProfile(profileId) {
+  if (isDemoMode()) return demoApi.getProfile(profileId)
   const { data, error } = await supabase.rpc('api_get_profile', {
     p_profile_id: profileId,
   })
@@ -67,11 +72,14 @@ export async function upsertOnboardingProfile(userId, values) {
     onboarding_completed: true,
   }
 
+  if (isDemoMode()) return demoApi.saveMyProfile(payload)
+
   const { error } = await supabase.from('profiles').upsert(payload)
   if (error) throw error
 }
 
 export async function getMyProfile(userId) {
+  if (isDemoMode()) return demoApi.getMyProfile()
   const { data, error } = await supabase
     .from('profiles')
     .select('*')
@@ -82,6 +90,7 @@ export async function getMyProfile(userId) {
 }
 
 export async function getMyMatches(userId) {
+  if (isDemoMode()) return demoApi.getMyMatches()
   const { data, error } = await supabase
     .from('matches')
     .select('*')
@@ -92,6 +101,8 @@ export async function getMyMatches(userId) {
 }
 
 export async function deleteMyAccount() {
+  if (isDemoMode()) throw new Error('В демо нет аккаунта, удалять нечего.')
+
   const {
     data: { session },
   } = await supabase.auth.getSession()
@@ -129,6 +140,7 @@ export function getAvatarUrl(userId) {
 }
 
 export async function uploadAvatar(userId, file) {
+  if (isDemoMode()) return URL.createObjectURL(file)
   const { error } = await supabase.storage
     .from('avatars')
     .upload(userId, file, { upsert: true, contentType: file.type })

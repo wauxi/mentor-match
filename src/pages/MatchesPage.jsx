@@ -60,8 +60,9 @@ function MatchAvatar({ profile, name, size = 'lg' }) {
 
 export default function MatchesPage() {
   const { user } = useAuth()
-  const rawCached = readMatchesCache(user.id)
-  const cachedMatches = rawCached ? rawCached.filter((m) => m.profile) : null
+  const [cachedMatches] = useState(
+    () => readMatchesCache(user.id)?.filter((m) => m.profile) ?? null,
+  )
   const [matches, setMatches] = useState(() => cachedMatches ?? [])
   const [loading, setLoading] = useState(() => !cachedMatches)
   const [error, setError] = useState('')
@@ -98,10 +99,11 @@ export default function MatchesPage() {
   }, [user.id, cachedMatches])
 
   useEffect(() => {
-    writeMatchesCache(user.id, matches)
-  }, [user.id, matches])
+    // Не кэшируем пустой список, пока идёт загрузка или если она не удалась
+    if (!loading && !error) writeMatchesCache(user.id, matches)
+  }, [user.id, matches, loading, error])
 
-  const now = Date.now()
+  const [now] = useState(() => Date.now())
   const isNew = (match) => {
     if (!match.createdAt) return false
     return now - new Date(match.createdAt).getTime() < NEW_MATCH_WINDOW_MS
@@ -131,7 +133,7 @@ export default function MatchesPage() {
       <div className="matches__scroll">
         {error && <div className="matches__status matches__status--error">{error}</div>}
 
-        {matches.length === 0 ? (
+        {matches.length === 0 ? !error && (
           <div className="matches__empty">
             <div className="matches__empty-icon">
               <MessageCircle size={32} strokeWidth={1.5} />
